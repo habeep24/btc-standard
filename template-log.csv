@@ -1,0 +1,8 @@
+date,port,type,asset,amount,price_thb,fee_thb,note
+2025-01-15,saving,buy,BTC,0.005,3200000,80,DCA รายเดือน
+2025-02-15,saving,buy,BTC,0.005,3350000,84,DCA รายเดือน
+2025-03-10,invest,buy,GOLD,1,42500,0,ทองคำแท่ง 1 บาท
+2025-03-20,invest,buy,SET50,100,950,150,ETF หุ้นไทย
+2025-04-01,retire,buy,BTC,0.01,3400000,170,สะสมเกษียณ
+2025-04-15,invest,sell,SET50,50,1010,80,ขายทำกำไรบางส่วน
+2025-05-01,saving,deposit,THB,50000,1,0,เงินสดสำรอง

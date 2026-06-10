@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>₿ Portfolio Monitor — Bitcoin Standard</title>
+<meta name="description" content="ติดตามพอร์ต Saving/Invest/Retire บนมาตรฐาน Bitcoin — แปลงหน่วยเงิน↔sats, ข้อมูลเครือข่ายสด, วิเคราะห์ตลาดด้วยโมเดลยอดนิยม, ข่าวแปลไทย · ข้อมูลทั้งหมดเก็บในเครื่องคุณเท่านั้น ไม่มีการเก็บข้อมูลบนเซิร์ฟเวอร์">
+<meta property="og:title" content="₿ Portfolio Monitor — Bitcoin Standard">
+<meta property="og:description" content="มอนิเตอร์พอร์ตบนมาตรฐาน Bitcoin · แปลงหน่วย sats · เครือข่ายสด · โมเดลวิเคราะห์ตลาด · ข่าวแปลไทย — ไม่เก็บข้อมูลผู้ใช้">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#fff9f2; --bg2:#ffffff;
+  --card:#ffffff; --card2:#fff4e7; --card3:#ffe8cf;
+  --border:#f5e2c8; --border2:#f4c98c;
+  --text:#43321f; --muted:#a18a6d;
+  --btc:#f7931a; --btc2:#ff9d2e; --btc-dark:#d97a0d;
+  --green:#16a34a; --red:#e11d48; --blue:#2563eb; --purple:#9333ea; --gold:#d97706;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(247,147,26,.12), transparent),
+    radial-gradient(ellipse 50% 40% at 90% 100%, rgba(247,147,26,.06), transparent);
+  background-attachment:fixed;
+  color:var(--text);font-family:'Sarabun',system-ui,sans-serif;min-height:100vh;line-height:1.55;
+}
+.container{max-width:1200px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:'Kanit',sans-serif;font-weight:600}
+
+/* header */
+header{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+  padding:18px 22px;margin-bottom:14px;
+  background:linear-gradient(135deg, #fff, #fff3e2);
+  border:1px solid var(--border2);border-radius:20px;
+  box-shadow:0 8px 28px rgba(247,147,26,.14);
+}
+h1{font-size:1.45rem;display:flex;align-items:center;gap:10px}
+.coin{
+  width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 30% 30%, var(--btc2), var(--btc-dark));
+  color:#1a1005;font-size:1.5rem;font-weight:700;
+  box-shadow:0 0 22px rgba(247,147,26,.55), inset 0 -3px 6px rgba(0,0,0,.3);
+  animation:pulse 4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 18px rgba(247,147,26,.4), inset 0 -3px 6px rgba(0,0,0,.3)}50%{box-shadow:0 0 32px rgba(247,147,26,.75), inset 0 -3px 6px rgba(0,0,0,.3)}}
+h1 .subtitle{font-size:.8rem;color:var(--muted);font-weight:400;display:block;margin-top:-2px}
+.price-box{
+  display:flex;align-items:center;gap:12px;
+  background:#fff;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;
+  box-shadow:0 2px 10px rgba(247,147,26,.12);
+}
+.price-box .p{font-family:'Kanit';font-size:1.35rem;font-weight:700;background:linear-gradient(90deg,var(--btc2),var(--btc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.price-box .sub{font-size:.72rem;color:var(--muted)}
+
+/* buttons */
+button{
+  background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:12px;
+  padding:9px 16px;cursor:pointer;font-family:'Sarabun';font-size:.85rem;font-weight:600;
+  transition:all .18s ease;
+}
+button:hover{border-color:var(--btc);transform:translateY(-1px);box-shadow:0 4px 14px rgba(247,147,26,.18)}
+button:active{transform:translateY(0)}
+button.primary{
+  background:linear-gradient(135deg,var(--btc2),var(--btc-dark));color:#1a1005;border:none;
+  box-shadow:0 2px 12px rgba(247,147,26,.35);
+}
+button.primary:hover{box-shadow:0 6px 20px rgba(247,147,26,.5)}
+button.danger{color:var(--red)}
+button.icon{padding:9px 12px;border-radius:50%}
+
+/* summary cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:24px}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);border-radius:18px;padding:20px;
+  box-shadow:0 3px 14px rgba(247,147,26,.08);
+  transition:all .25s ease;position:relative;overflow:hidden;
+}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--accent,var(--btc));border-radius:4px 4px 0 0;opacity:.9}
+.card:hover{transform:translateY(-3px);border-color:var(--border2);box-shadow:0 12px 30px rgba(247,147,26,.2)}
+.card .label{font-size:.82rem;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:7px;font-weight:600}
+.card .big{font-family:'Kanit';font-size:1.5rem;font-weight:700}
+.card .big.sats{color:var(--btc-dark)}
+.card .sub{font-size:.85rem;color:var(--muted);margin-top:4px}
+.card .pl{font-size:.85rem;margin-top:8px;font-weight:600}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+
+/* sections */
+section{
+  background:var(--card);
+  border:1px solid var(--border);border-radius:20px;padding:22px;margin-bottom:24px;
+  box-shadow:0 3px 16px rgba(247,147,26,.07);
+}
+section h2{
+  font-size:1.12rem;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+section h2 .spacer{flex:1}
+
+/* cute bitcoin icons */
+.icn{
+  width:38px;height:38px;border-radius:13px;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#ffd9a3,var(--btc));color:#fff;
+  box-shadow:0 3px 10px rgba(247,147,26,.35), inset 0 1px 2px rgba(255,255,255,.5);
+}
+.icn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icn svg text{fill:currentColor;stroke:none;font-family:'Kanit';font-weight:700}
+
+/* layout + sidebar menu */
+.layout{display:flex;gap:20px;max-width:1400px;margin:0 auto;padding:16px;align-items:flex-start}
+.sidebar{
+  width:218px;flex-shrink:0;position:sticky;top:16px;
+  background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px 12px;
+  box-shadow:0 4px 18px rgba(247,147,26,.1);
+  display:flex;flex-direction:column;gap:6px;z-index:30;
+}
+.sidebar .s-brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:8px;font-family:'Kanit';font-weight:700;font-size:1rem}
+.sidebar .s-brand .coin{width:34px;height:34px;font-size:1.15rem}
+.sidebar a{
+  display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);cursor:pointer;
+  font-family:'Kanit';font-size:.9rem;font-weight:500;
+  padding:8px 10px;border-radius:14px;border:1px solid transparent;transition:all .18s ease;
+}
+.sidebar a .icn{width:32px;height:32px;border-radius:11px}
+.sidebar a .icn svg{width:18px;height:18px}
+.sidebar a:hover{background:var(--card2);border-color:var(--border2)}
+.sidebar a.active{background:linear-gradient(135deg,var(--btc2),var(--btc-dark));color:#fff;box-shadow:0 4px 14px rgba(247,147,26,.4)}
+.sidebar a.active .icn{background:rgba(255,255,255,.22);box-shadow:none}
+@media(max-width:860px){
+  .layout{flex-direction:column;padding:12px;padding-bottom:96px}
+  .sidebar{
+    position:fixed;bottom:10px;left:10px;right:10px;top:auto;width:auto;
+    flex-direction:row;justify-content:space-around;padding:8px;gap:2px;
+    box-shadow:0 8px 30px rgba(120,80,20,.3);
+  }
+  .sidebar .s-brand{display:none}
+  .sidebar a span.lbl{display:none}
+  .sidebar a{padding:8px}
+}
+
+/* converter */
+.conv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.conv .grp{display:flex;flex:1;min-width:230px;max-width:340px}
+.conv .grp input{flex:1;min-width:0;border-radius:14px 0 0 14px;border-right:none;font-family:'Kanit';font-size:1.15rem;font-weight:600;padding:12px 14px}
+.conv .grp select{border-radius:0 14px 14px 0;font-family:'Kanit';font-weight:600;background:var(--card3);border-color:var(--border)}
+.swapIc{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:linear-gradient(135deg,#ffd9a3,var(--btc));color:#fff;font-size:1.25rem;font-weight:700;
+  box-shadow:0 3px 12px rgba(247,147,26,.35)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:center}
+.chip{background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:.82rem;font-weight:600}
+.chip b{color:var(--btc-dark);font-family:'Kanit'}
+
+/* network tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.tile{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;transition:transform .2s}
+.tile:hover{transform:translateY(-2px)}
+.tile .t-label{font-size:.74rem;color:var(--muted);font-weight:700;margin-bottom:4px}
+.tile .t-val{font-family:'Kanit';font-size:1.22rem;font-weight:700;color:var(--btc-dark)}
+.tile .t-sub{font-size:.72rem;color:var(--muted);margin-top:3px}
+.fee-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-top:12px}
+.fee{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.fee .f-name{font-size:.72rem;color:var(--muted);font-weight:700}
+.fee .f-val{font-family:'Kanit';font-size:1.1rem;font-weight:700;color:var(--text)}
+.fee .f-sub{font-size:.7rem;color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted);font-weight:600}
+.live::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* news */
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px}
+.news .n-src{grid-column:1/-1}
+.news .empty{grid-column:1/-1}
+.news a{
+  display:flex;gap:16px;align-items:flex-start;padding:16px;
+  background:#fff;border:1px solid var(--border);border-radius:16px;
+  text-decoration:none;color:var(--text);transition:all .2s ease;
+}
+.news a:hover{border-color:var(--btc);transform:translateY(-2px);box-shadow:0 8px 22px rgba(247,147,26,.18)}
+.news img, .news .n-ph{width:116px;height:116px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--card2)}
+.news .n-ph{display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--btc);font-family:'Kanit'}
+.news .n-title{font-family:'Kanit';font-weight:600;font-size:1.02rem;line-height:1.45}
+.news .n-desc{font-size:.84rem;color:var(--muted);margin-top:6px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.news .n-meta{font-size:.76rem;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.news .n-badge{background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-weight:700;color:var(--btc-dark)}
+.news a.featured{grid-column:1/-1;border-color:var(--border2);background:linear-gradient(135deg,#fff,#fff7ec)}
+.news a.featured img, .news a.featured .n-ph{width:250px;height:185px}
+.news a.featured .n-title{font-size:1.25rem;line-height:1.45}
+.news a.featured .n-desc{-webkit-line-clamp:4;font-size:.9rem}
+.n-orig{font-size:.76rem;color:var(--muted);margin-top:3px;font-style:italic}
+.n-bul{margin:10px 0 0 20px;font-size:.88rem;line-height:1.65}
+.n-bul li{margin-bottom:5px}
+.n-read{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  background:linear-gradient(135deg,var(--btc2),var(--btc-dark));color:#fff;border:none;
+  border-radius:20px;padding:7px 16px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:'Kanit';
+  box-shadow:0 3px 10px rgba(247,147,26,.35);
+}
+.n-read:hover{box-shadow:0 5px 16px rgba(247,147,26,.5);transform:translateY(-1px)}
+.n-translating{font-size:.76rem;color:var(--btc-dark);font-weight:600}
+@media(max-width:700px){
+  .news{grid-template-columns:1fr}
+  .news a.featured{flex-direction:column}
+  .news a.featured img, .news a.featured .n-ph{width:100%;height:170px}
+  .news img, .news .n-ph{width:90px;height:90px}
+}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{text-align:left;color:var(--btc-dark);font-weight:600;padding:10px 8px;border-bottom:2px solid var(--border2);white-space:nowrap;font-size:.78rem;text-transform:uppercase;letter-spacing:.4px}
+td{padding:10px 8px;border-bottom:1px solid #f7ead8;white-space:nowrap}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(247,147,26,.05)}
+.num{text-align:right} th.num{text-align:right}
+.tag{padding:3px 10px;border-radius:20px;font-size:.74rem;font-weight:700}
+.tag.saving{background:rgba(74,222,128,.14);color:var(--green)}
+.tag.invest{background:rgba(96,165,250,.14);color:var(--blue)}
+.tag.retire{background:rgba(192,132,252,.14);color:var(--purple)}
+.tag.buy,.tag.deposit{background:rgba(74,222,128,.14);color:var(--green)}
+.tag.sell,.tag.withdraw{background:rgba(251,113,133,.14);color:var(--red)}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+select,input{
+  background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;
+  padding:9px 12px;font-family:'Sarabun';font-size:.85rem;transition:border-color .15s;
+}
+select:focus,input:focus{outline:none;border-color:var(--btc)}
+input[type=number]{width:140px}
+.chart-wrap{position:relative;height:330px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:7px 15px;font-size:.8rem}
+.tabs button.active{background:linear-gradient(135deg,var(--btc2),var(--btc-dark));color:#1a1005;border-color:transparent;font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:.8rem;color:var(--muted);font-weight:600}
+.progress{background:var(--card3);border-radius:20px;height:22px;overflow:hidden;margin:10px 0;border:1px solid var(--border)}
+.progress .bar{
+  background:linear-gradient(90deg,var(--btc-dark),var(--btc),var(--btc2));
+  background-size:200% 100%;animation:shimmer 3s linear infinite;
+  height:100%;border-radius:20px;transition:width .6s ease;
+  display:flex;align-items:center;justify-content:flex-end;padding-right:8px;
+  font-size:.72rem;color:#1a1005;font-weight:700;min-width:36px;
+}
+@keyframes shimmer{0%{background-position:0% 0}100%{background-position:200% 0}}
+.muted{color:var(--muted);font-size:.8rem}
+.scroll{overflow-x:auto}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--border2);border-radius:20px;padding:26px;max-width:430px;width:92%;box-shadow:0 20px 60px rgba(160,100,30,.3)}
+dialog::backdrop{background:rgba(80,55,25,.4);backdrop-filter:blur(3px)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty .e{font-size:2.2rem;display:block;margin-bottom:10px}
+footer{text-align:center;color:var(--muted);font-size:.75rem;padding:20px;line-height:1.8}
+
+/* model cards */
+.model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:18px}
+.model{
+  background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:18px;
+  transition:all .25s ease;
+}
+.model:hover{border-color:var(--border2);transform:translateY(-2px)}
+.model .name{font-family:'Kanit';font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.model .val{font-family:'Kanit';font-size:1.45rem;font-weight:700;color:var(--btc-dark);margin:6px 0 2px}
+.model .desc{font-size:.78rem;color:var(--muted);margin-top:8px}
+.badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:.74rem;font-weight:700;margin-top:6px}
+.badge.cheap{background:rgba(74,222,128,.16);color:var(--green)}
+.badge.fair{background:rgba(251,191,36,.16);color:var(--gold)}
+.badge.hot{background:rgba(251,113,133,.16);color:var(--red)}
+.badge.info{background:rgba(96,165,250,.16);color:var(--blue)}
+.gauge-wrap{display:flex;align-items:center;gap:14px}
+.gauge{
+  width:74px;height:74px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Kanit';font-size:1.3rem;font-weight:700;color:var(--text);
+  position:relative;
+}
+.gauge::after{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--card2)}
+.gauge span{position:relative;z-index:1}
+.verdict{
+  background:linear-gradient(135deg, rgba(247,147,26,.12), rgba(247,147,26,.04));
+  border:1px solid var(--border2);border-radius:16px;padding:16px 20px;margin-bottom:18px;
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+}
+.verdict .e{font-size:2rem}
+.disclaimer{font-size:.74rem;color:var(--muted);margin-top:12px;padding:10px 14px;background:rgba(247,147,26,.05);border-radius:10px;border:1px dashed var(--border)}
+.learn{margin-top:10px;border-top:1px dashed var(--border);padding-top:8px}
+.learn summary{cursor:pointer;color:var(--btc-dark);font-size:.78rem;font-weight:600;list-style:none}
+.learn summary::before{content:'📖 '}
+.learn summary::-webkit-details-marker{display:none}
+.learn[open] summary{margin-bottom:6px}
+.learn p{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.narrative{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:18px}
+.narrative h3{font-size:.95rem;color:var(--btc-dark);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.narrative p{font-size:.86rem;margin-bottom:9px}
+.narrative b{color:var(--btc-dark)}
+.narrative .hist{font-size:.8rem;color:var(--muted);padding-left:12px;border-left:3px solid var(--border2);margin:6px 0 10px}
+@media(max-width:600px){.card .big{font-size:1.2rem}.price-box .p{font-size:1.1rem}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="s-brand"><span class="coin">₿</span> BTC Standard</div>
+  <a data-page="home" onclick="setPage('home')"><span class="icn"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span class="lbl">หน้าแรก</span></a>
+  <a data-page="network" onclick="setPage('network')"><span class="icn"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v8.4L12 20l-7.5-4.3V7.3L12 3z"/><path d="M12 11.5L19.5 7.3M12 11.5L4.5 7.3M12 11.5V20"/></svg></span><span class="lbl">ข้อมูลเชิงลึก</span></a>
+  <a data-page="market" onclick="setPage('market')"><span class="icn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6L20.5 20.5"/><text x="10.5" y="13.8" text-anchor="middle" font-size="9">₿</text></svg></span><span class="lbl">วิเคราะห์ตลาด</span></a>
+  <a data-page="port" onclick="setPage('port')"><span class="icn"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12" rx="2.6"/><path d="M3.5 9.3V7.2A2.2 2.2 0 015.7 5H18"/><text x="11.5" y="16.6" text-anchor="middle" font-size="9">₿</text></svg></span><span class="lbl">จัดการพอร์ต</span></a>
+  <a data-page="retire" onclick="setPage('retire')"><span class="icn"><svg viewBox="0 0 24 24"><circle cx="12" cy="11.5" r="3.6"/><path d="M12 4.6v1.7M5 11.5H3.4M20.6 11.5H19M7 6.7l1.1 1.1M17 6.7l-1.1 1.1M3.8 17.2h16.4M7 20.2h10"/></svg></span><span class="lbl">แผนเกษียณ</span></a>
+</aside>
+
+<div class="container" style="flex:1;min-width:0;padding:0">
+
+<header>
+  <h1>
+    <span class="coin">₿</span>
+    <span>Portfolio Monitor<span class="subtitle">Bitcoin Standard — เก็บออมบนมาตรฐานบิตคอยน์</span></span>
+  </h1>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div class="price-box">
+      <div>
+        <div class="p" id="btcPrice">—</div>
+        <div class="sub" id="btcPriceSub">BTC/THB · กำลังโหลด...</div>
+      </div>
+      <button class="icon" onclick="fetchPrice()" title="รีเฟรชราคา">⟳</button>
+    </div>
+    <button onclick="toggleUnit()" id="unitBtn">หน่วย: sats</button>
+  </div>
+</header>
+
+<!-- converter -->
+<section id="sec-convert">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><path d="M4 7.5h13M14 4.5l3 3-3 3M20 16.5H7M10 13.5l-3 3 3 3"/></svg></span> แปลงหน่วยเงิน ↔ Bitcoin
+    <span class="spacer"></span><span class="live" id="fxTime">รออัตราแลกเปลี่ยน...</span></h2>
+  <div class="conv">
+    <div class="grp"><input type="number" id="cvFiat" value="100" step="any" min="0"><select id="cvCur"></select></div>
+    <div class="swapIc" title="แปลงสองทาง — พิมพ์ฝั่งไหนก็ได้">⇄</div>
+    <div class="grp"><input type="number" id="cvBtc" step="any" min="0"><select id="cvUnit"><option value="sats">sats</option><option value="btc">BTC</option></select></div>
+  </div>
+  <div class="chips" id="fxChips"></div>
+</section>
+
+<!-- network / mempool.space -->
+<section id="sec-network">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v8.4L12 20l-7.5-4.3V7.3L12 3z"/><path d="M12 11.5L19.5 7.3M12 11.5L4.5 7.3M12 11.5V20"/></svg></span> เครือข่าย Bitcoin <span class="muted" style="font-weight:400">ข้อมูลสดจาก mempool.space</span>
+    <span class="spacer"></span><span class="live" id="mpTime">กำลังเชื่อมต่อ...</span></h2>
+  <div class="tiles" id="mpTiles"><div class="empty" style="grid-column:1/-1"><span class="e">📡</span>กำลังโหลดข้อมูลเครือข่าย...</div></div>
+  <div class="fee-row" id="mpFees"></div>
+  <div class="muted" id="mpNote" style="margin-top:10px"></div>
+</section>
+
+<!-- news -->
+<section id="sec-news">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 9.2h5M7 12.5h10M7 15.8h10M15.5 9.2h1.5"/></svg></span> ข่าวสาร Bitcoin
+    <span class="spacer"></span><button class="icon" onclick="fetchNews()" title="รีเฟรชข่าว">⟳</button></h2>
+  <div class="news" id="newsList"><div class="empty"><span class="e">📰</span>กำลังโหลดข่าว...</div></div>
+</section>
+
+<!-- summary cards -->
+<div class="cards" id="summaryCards"></div>
+
+<!-- market analysis -->
+<section id="sec-market">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6L20.5 20.5"/><text x="10.5" y="13.8" text-anchor="middle" font-size="9">₿</text></svg></span> วิเคราะห์ตลาด Bitcoin <span class="muted" style="font-weight:400">โมเดลยอดนิยม</span>
+    <span class="spacer"></span>
+    <button class="icon" onclick="fetchModels()" title="รีเฟรช">⟳</button>
+  </h2>
+  <div id="verdictBox"></div>
+  <div class="model-grid" id="modelGrid"><div class="empty"><span class="e">📡</span>กำลังโหลดข้อมูลตลาด...</div></div>
+  <div id="marketNarrative"></div>
+  <div class="tabs" style="margin-bottom:12px">
+    <button class="active" id="mtab-powerlaw" onclick="setModelChart('powerlaw')">Power Law</button>
+    <button id="mtab-mayer" onclick="setModelChart('mayer')">Mayer / 200DMA</button>
+    <button id="mtab-picycle" onclick="setModelChart('picycle')">Pi Cycle Top</button>
+    <button id="mtab-mvrv" onclick="setModelChart('mvrv')">MVRV</button>
+  </div>
+  <div class="chart-wrap"><canvas id="modelChart"></canvas></div>
+  <div class="muted" id="modelChartNote" style="margin-top:8px"></div>
+  <div class="disclaimer">⚠️ โมเดลทั้งหมดอิงข้อมูลราคาในอดีต เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน — ไม่มีโมเดลใดทำนายอนาคตได้แน่นอน</div>
+</section>
+
+<!-- growth chart -->
+<section id="sec-growth">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><path d="M12 3.5c2.8 1.6 4.3 4.9 3.6 8.8l-3.6 3-3.6-3C7.7 8.4 9.2 5.1 12 3.5z"/><circle cx="12" cy="9" r="1.7"/><path d="M8.4 14.6L7 17.8l2.7-.9M15.6 14.6L17 17.8l-2.7-.9M12 15.8v3.7"/></svg></span> การเติบโตของพอร์ต
+    <span class="spacer"></span>
+    <span class="tabs">
+      <button class="active" id="tabSats" onclick="setChartMode('sats')">฿ สะสม (sats)</button>
+      <button id="tabValue" onclick="setChartMode('value')">มูลค่า (THB)</button>
+      <button id="tabCost" onclick="setChartMode('cost')">เงินลงทุนสะสม</button>
+    </span>
+  </h2>
+  <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+  <div class="muted" id="chartNote" style="margin-top:8px"></div>
+</section>
+
+<!-- holdings -->
+<section id="sec-holdings">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12" rx="2.6"/><path d="M3.5 9.3V7.2A2.2 2.2 0 015.7 5H18"/><text x="11.5" y="16.6" text-anchor="middle" font-size="9">₿</text></svg></span> สินทรัพย์ในพอร์ต</h2>
+  <div class="scroll"><table id="holdingsTable">
+    <thead><tr>
+      <th>พอร์ต</th><th>สินทรัพย์</th><th class="num">จำนวน</th><th class="num">ต้นทุนเฉลี่ย (THB)</th>
+      <th class="num">ราคาปัจจุบัน (THB)</th><th class="num">มูลค่า (THB)</th><th class="num">มูลค่า (BTC)</th><th class="num">กำไร/ขาดทุน</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div class="muted" style="margin-top:10px">💡 ราคาปัจจุบันของสินทรัพย์ที่ไม่ใช่ BTC แก้ไขได้ในตาราง "ราคาสินทรัพย์" ด้านล่าง</div>
+</section>
+
+<!-- retirement -->
+<section id="sec-retire">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><circle cx="12" cy="11.5" r="3.6"/><path d="M12 4.6v1.7M5 11.5H3.4M20.6 11.5H19M7 6.7l1.1 1.1M17 6.7l-1.1 1.1M3.8 17.2h16.4M7 20.2h10"/></svg></span> แผนเกษียณ (Retire Port)</h2>
+  <div class="grid2">
+    <div>
+      <div class="field"><label>เป้าหมาย (sats)</label><input type="number" id="targetSats" placeholder="เช่น 100000000 = 1 BTC"></div>
+      <div class="field"><label>ค่าใช้จ่ายต่อเดือนหลังเกษียณ (THB)</label><input type="number" id="monthlyExpense" placeholder="เช่น 50000"></div>
+      <div class="row">
+        <div class="field"><label>DCA ต่อเดือน (THB)</label><input type="number" id="monthlyDca" placeholder="เช่น 10000"></div>
+        <div class="field"><label>Withdrawal rate (%/ปี)</label><input type="number" id="swr" value="4" step="0.5"></div>
+      </div>
+      <button class="primary" onclick="saveSettings()">💾 บันทึกแผน</button>
+    </div>
+    <div id="retireResult"></div>
+  </div>
+</section>
+
+<!-- transactions -->
+<section id="sec-tx">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.8" width="15" height="16.4" rx="2.2"/><path d="M9 3.8v16.4M12.6 9h3.4M12.6 13h3.4"/></svg></span> ประวัติการเทรด / ธุรกรรม
+    <span class="spacer"></span>
+    <button class="primary" onclick="dlgAdd.showModal()">+ เพิ่มรายการ</button>
+    <button onclick="fileInput.click()">📥 อัพโหลด log (CSV/JSON)</button>
+    <button onclick="exportData()">📤 Export JSON</button>
+    <input type="file" id="fileInput" accept=".csv,.json" multiple hidden>
+  </h2>
+  <div class="toolbar">
+    <select id="fPort"><option value="">ทุกพอร์ต</option><option value="saving">saving</option><option value="invest">invest</option><option value="retire">retire</option></select>
+    <select id="fAsset"><option value="">ทุกสินทรัพย์</option></select>
+    <select id="fType"><option value="">ทุกประเภท</option><option value="buy">buy</option><option value="sell">sell</option><option value="deposit">deposit</option><option value="withdraw">withdraw</option></select>
+    <span class="muted" id="txCount"></span>
+  </div>
+  <div class="scroll"><table id="txTable">
+    <thead><tr>
+      <th>วันที่</th><th>พอร์ต</th><th>ประเภท</th><th>สินทรัพย์</th>
+      <th class="num">จำนวน</th><th class="num">ราคา/หน่วย (THB)</th><th class="num">รวม (THB)</th><th class="num">ค่าธรรมเนียม</th><th>หมายเหตุ</th><th></th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div class="empty" id="txEmpty" style="display:none"><span class="e">🌱</span>เริ่มต้นเก็บออมกันเลย! อัพโหลดไฟล์ log หรือกด "+ เพิ่มรายการ"<br><span class="muted">ดูรูปแบบไฟล์ได้จาก template-log.csv ในโฟลเดอร์เดียวกัน</span></div>
+</section>
+
+<!-- asset prices -->
+<section id="sec-prices">
+  <h2><span class="icn"><svg viewBox="0 0 24 24"><path d="M4 11V5.6A1.6 1.6 0 015.6 4H11l8.7 8.7a1.6 1.6 0 010 2.3l-4.7 4.7a1.6 1.6 0 01-2.3 0L4 11z"/><circle cx="8.6" cy="8.6" r="1.5"/></svg></span> ราคาสินทรัพย์ปัจจุบัน (THB/หน่วย)</h2>
+  <div class="muted" style="margin-bottom:10px">BTC ดึงราคาอัตโนมัติ · สินทรัพย์อื่น (ทอง, หุ้น, ETF) กรอกราคาล่าสุดเอง · THB = 1 เสมอ</div>
+  <div class="scroll"><table id="priceTable"><thead><tr><th>สินทรัพย์</th><th class="num">ราคา (THB)</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<footer>🔒 ข้อมูลเก็บในเบราว์เซอร์ของคุณเท่านั้น (localStorage) — กด Export JSON เป็นประจำเพื่อสำรองข้อมูล<br>ราคา BTC จาก CoinGecko · เครือข่ายจาก mempool.space · Fear & Greed จาก alternative.me · Stay humble, stack sats ⚡</footer>
+</div>
+</div>
+
+<!-- add transaction dialog -->
+<dialog id="dlgAdd">
+  <h2 style="margin-bottom:16px">✨ เพิ่มรายการ</h2>
+  <div class="field"><label>วันที่</label><input type="date" id="aDate"></div>
+  <div class="row">
+    <div class="field"><label>พอร์ต</label><select id="aPort"><option value="saving">saving</option><option value="invest">invest</option><option value="retire">retire</option></select></div>
+    <div class="field"><label>ประเภท</label><select id="aType"><option value="buy">buy (ซื้อ)</option><option value="sell">sell (ขาย)</option><option value="deposit">deposit (ฝากเข้า)</option><option value="withdraw">withdraw (ถอนออก)</option></select></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>สินทรัพย์</label><input id="aAsset" placeholder="BTC / GOLD / THB / SET..." list="assetList"><datalist id="assetList"></datalist></div>
+    <div class="field"><label>จำนวน</label><input type="number" id="aAmount" step="any"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>ราคา/หน่วย (THB)</label><input type="number" id="aPrice" step="any"></div>
+    <div class="field"><label>ค่าธรรมเนียม (THB)</label><input type="number" id="aFee" step="any" value="0"></div>
+  </div>
+  <div class="field"><label>หมายเหตุ</label><input id="aNote"></div>
+  <div class="row" style="margin-top:10px">
+    <button onclick="dlgAdd.close()">ยกเลิก</button>
+    <button class="primary" onclick="addTx()">บันทึก</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const SATS = 1e8;
+const PORTS = ['saving','invest','retire'];
+const PORT_TH = {saving:'Saving Port 🟢', invest:'Invest Port 🔵', retire:'Retire Port 🟣'};
+const GENESIS = new Date('2009-01-03T00:00:00Z');
+
+// ---------- state ----------
+let txs = JSON.parse(localStorage.getItem('btcstd_txs') || '[]');
+let prices = JSON.parse(localStorage.getItem('btcstd_prices') || '{}');
+let settings = JSON.parse(localStorage.getItem('btcstd_settings') || '{}');
+let btcPrice = Number(localStorage.getItem('btcstd_btcprice')) || 0;
+let btcUsd = 0, usdThb = 0;
+let unit = localStorage.getItem('btcstd_unit') || 'sats';
+let chartMode = 'sats', modelChartMode = 'powerlaw';
+let priceHistory = [];   // THB daily, 1y (portfolio chart)
+let usdHistory = [];     // USD daily, full history (models)
+let models = null;
+let chart, mChart;
+
+function save(){ localStorage.setItem('btcstd_txs', JSON.stringify(txs)); }
+function savePrices(){ localStorage.setItem('btcstd_prices', JSON.stringify(prices)); }
+
+// ---------- formatting ----------
+const fmt = (n,d=0)=> n==null||isNaN(n) ? '—' : n.toLocaleString('th-TH',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fmtUsd = (n,d=0)=> n==null||isNaN(n) ? '—' : '$'+n.toLocaleString('en-US',{maximumFractionDigits:d});
+const fmtBtc = thb => {
+  if(!btcPrice) return '—';
+  const b = thb/btcPrice;
+  return unit==='sats' ? fmt(b*SATS)+' sats' : '₿ '+fmt(b,8);
+};
+const fmtAmt = (asset,amt)=> asset==='BTC'
+  ? (unit==='sats'? fmt(amt*SATS)+' sats' : '₿ '+fmt(amt,8))
+  : fmt(amt, amt%1?4:0);
+
+// ---------- price / FX ----------
+const CURRENCIES = {thb:'฿ THB', usd:'$ USD', eur:'€ EUR', gbp:'£ GBP', jpy:'¥ JPY', cny:'¥ CNY', aud:'$ AUD', sgd:'$ SGD', krw:'₩ KRW'};
+let fx = JSON.parse(localStorage.getItem('btcstd_fx') || '{}'); // currency -> ราคา BTC ในสกุลนั้น
+
+async function fetchPrice(){
+  document.getElementById('btcPriceSub').textContent = 'BTC/THB · กำลังโหลด...';
+  try{
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=' + Object.keys(CURRENCIES).join(','));
+    const j = await r.json();
+    Object.assign(fx, j.bitcoin);
+    btcPrice = fx.thb; btcUsd = fx.usd;
+    usdThb = btcPrice/btcUsd;
+    localStorage.setItem('btcstd_btcprice', btcPrice);
+    localStorage.setItem('btcstd_fx', JSON.stringify(fx));
+    document.getElementById('btcPriceSub').textContent = `BTC/THB · $${fmt(btcUsd)} · ${new Date().toLocaleTimeString('th-TH')}`;
+    document.getElementById('fxTime').textContent = 'อัตรา ณ '+new Date().toLocaleTimeString('th-TH');
+  }catch(e){
+    // fallback: mempool.space prices (ไม่มี THB — ใช้ค่า THB ล่าสุดที่เก็บไว้)
+    try{
+      const r = await fetch('https://mempool.space/api/v1/prices');
+      const p = await r.json();
+      Object.assign(fx, {usd:p.USD, eur:p.EUR, gbp:p.GBP, jpy:p.JPY, aud:p.AUD});
+      btcUsd = fx.usd;
+      if(fx.thb){ btcPrice = fx.thb; usdThb = btcPrice/btcUsd; }
+      document.getElementById('fxTime').textContent = 'อัตราสำรองจาก mempool.space';
+    }catch(e2){
+      document.getElementById('btcPriceSub').textContent = btcPrice ? 'ออฟไลน์ — ใช้ราคาล่าสุดที่บันทึกไว้' : 'โหลดราคาไม่สำเร็จ — กรอกราคาเองที่ตาราง BTC ด้านล่าง';
+    }
+  }
+  document.getElementById('btcPrice').textContent = btcPrice ? '฿'+fmt(btcPrice) : '—';
+  convFromFiat();
+  renderAll();
+}
+
+// ---------- converter ----------
+function fxRate(cur){ return Number(fx[cur])||0; }
+function initConverter(){
+  const sel = document.getElementById('cvCur');
+  sel.innerHTML = Object.entries(CURRENCIES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  sel.value = 'thb';
+  document.getElementById('cvFiat').addEventListener('input', convFromFiat);
+  document.getElementById('cvCur').addEventListener('change', convFromFiat);
+  document.getElementById('cvBtc').addEventListener('input', convFromBtc);
+  document.getElementById('cvUnit').addEventListener('change', convFromFiat);
+  convFromFiat();
+}
+function convFromFiat(){
+  const el = document.getElementById('cvFiat'); if(!el) return;
+  const p = fxRate(document.getElementById('cvCur').value);
+  if(!p){ renderFxChips(); return; }
+  const amt = Number(el.value)||0;
+  const btc = amt/p;
+  document.getElementById('cvBtc').value = document.getElementById('cvUnit').value==='sats'
+    ? Math.round(btc*SATS) : +btc.toFixed(8);
+  renderFxChips();
+}
+function convFromBtc(){
+  const p = fxRate(document.getElementById('cvCur').value);
+  if(!p) return;
+  const v = Number(document.getElementById('cvBtc').value)||0;
+  const btc = document.getElementById('cvUnit').value==='sats' ? v/SATS : v;
+  document.getElementById('cvFiat').value = +(btc*p).toFixed(2);
+  renderFxChips();
+}
+function renderFxChips(){
+  const el = document.getElementById('fxChips'); if(!el) return;
+  const chips = [];
+  if(fx.thb) chips.push(`1 บาท = <b>${fmt(SATS/fx.thb,2)}</b> sats`);
+  if(fx.usd) chips.push(`1 USD = <b>${fmt(SATS/fx.usd,0)}</b> sats <span class="muted">(Moscow Time)</span>`);
+  if(fx.thb) chips.push(`1,000 sats = <b>฿${fmt(fx.thb/1e5,2)}</b>`);
+  if(fx.thb && fx.usd) chips.push(`USD/THB ≈ <b>${fmt(fx.thb/fx.usd,2)}</b>`);
+  el.innerHTML = chips.map(c=>`<span class="chip">${c}</span>`).join('');
+}
+
+// ---------- mempool.space network stats ----------
+async function fetchMempool(){
+  const g = async u => {
+    const r = await fetch(u);
+    if(!r.ok) throw new Error(u+' '+r.status);
+    const ct = r.headers.get('content-type')||'';
+    return ct.includes('json') ? r.json() : r.text();
+  };
+  const [height, fees, mp, diff, hr] = await Promise.allSettled([
+    g('https://mempool.space/api/blocks/tip/height'),
+    g('https://mempool.space/api/v1/fees/recommended'),
+    g('https://mempool.space/api/mempool'),
+    g('https://mempool.space/api/v1/difficulty-adjustment'),
+    g('https://mempool.space/api/v1/mining/hashrate/3d'),
+  ]).then(rs => rs.map(x => x.status==='fulfilled' ? x.value : null));
+  if(height==null && fees==null){
+    document.getElementById('mpTiles').innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="e">😢</span>เชื่อมต่อ mempool.space ไม่ได้ — จะลองใหม่อัตโนมัติ</div>';
+    return;
+  }
+  renderMempool({height:Number(height), fees, mp, diff, hr});
+  document.getElementById('mpTime').textContent = 'สด · อัพเดต '+new Date().toLocaleTimeString('th-TH')+' (ทุก 60 วิ)';
+}
+function renderMempool(D){
+  const tiles = [];
+  if(D.height){
+    tiles.push(`<div class="tile"><div class="t-label">⛓️ ความสูงบล็อก</div><div class="t-val">${fmt(D.height)}</div><div class="t-sub">บล็อกล่าสุดที่ขุดได้</div></div>`);
+    const nextHalving = (Math.floor(D.height/210000)+1)*210000;
+    const remain = nextHalving - D.height;
+    const days = remain*10/1440;
+    const eta = new Date(Date.now()+days*86400000);
+    tiles.push(`<div class="tile"><div class="t-label">✂️ Halving ถัดไป</div><div class="t-val">${fmt(remain)} บล็อก</div><div class="t-sub">≈ ${eta.toLocaleDateString('th-TH',{year:'numeric',month:'short'})} (บล็อก ${fmt(nextHalving)})</div></div>`);
+  }
+  if(D.mp){
+    tiles.push(`<div class="tile"><div class="t-label">⏳ Mempool</div><div class="t-val">${fmt(D.mp.count)}</div><div class="t-sub">ธุรกรรมรอยืนยัน · ${fmt(D.mp.vsize/1e6,1)} MvB${D.mp.vsize>8e6?' (แออัด!)':''}</div></div>`);
+  }
+  if(D.diff){
+    const ch = D.diff.difficultyChange;
+    tiles.push(`<div class="tile"><div class="t-label">🎯 ปรับ Difficulty</div><div class="t-val ${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${fmt(ch,1)}%</div><div class="t-sub">คาดการณ์ · อีก ${fmt(D.diff.remainingBlocks)} บล็อก (${new Date(D.diff.estimatedRetargetDate).toLocaleDateString('th-TH',{day:'numeric',month:'short'})})</div></div>`);
+  }
+  if(D.hr && D.hr.currentHashrate){
+    tiles.push(`<div class="tile"><div class="t-label">⚡ Hashrate</div><div class="t-val">${fmt(D.hr.currentHashrate/1e18,0)} EH/s</div><div class="t-sub">พลังขุดทั้งเครือข่าย (3 วันล่าสุด)</div></div>`);
+    if(D.hr.currentDifficulty) tiles.push(`<div class="tile"><div class="t-label">🧱 Difficulty</div><div class="t-val">${fmt(D.hr.currentDifficulty/1e12,1)} T</div><div class="t-sub">ความยากของการขุดปัจจุบัน</div></div>`);
+  }
+  document.getElementById('mpTiles').innerHTML = tiles.join('');
+  if(D.fees){
+    const feeThb = r => btcPrice ? `≈฿${fmt(r*140*btcPrice/SATS,0)}` : '';
+    document.getElementById('mpFees').innerHTML = [
+      ['🚀 ด่วน (~10 นาที)', D.fees.fastestFee],
+      ['🚶 ปกติ (~30 นาที)', D.fees.halfHourFee],
+      ['🐢 ช้า (~1 ชม.)', D.fees.hourFee],
+      ['🧘 ไม่รีบ', D.fees.economyFee],
+    ].map(([n,v])=>`<div class="fee"><div class="f-name">${n}</div><div class="f-val">${fmt(v)} sat/vB</div><div class="f-sub">${feeThb(v)} /ธุรกรรมทั่วไป</div></div>`).join('');
+    document.getElementById('mpNote').textContent = 'ค่าธรรมเนียมโดยประมาณสำหรับธุรกรรมขนาด ~140 vB · ยิ่ง mempool แออัด ค่าธรรมเนียมยิ่งสูง — เช็คก่อนโอนทุกครั้ง';
+  }
+}
+
+// ---------- news (รวมหลายแหล่ง) ----------
+const esc = s => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t){
+  const s = (Date.now()-t)/1000;
+  if(s<3600) return fmt(Math.max(1,s/60),0)+' นาทีที่แล้ว';
+  if(s<86400) return fmt(s/3600,0)+' ชม.ที่แล้ว';
+  return fmt(s/86400,0)+' วันที่แล้ว';
+}
+const NEWS_FEEDS = [
+  {name:'Bitcoin Magazine', url:'https://bitcoinmagazine.com/feed'},
+  {name:'CoinDesk',         url:'https://www.coindesk.com/arc/outboundfeeds/rss/'},
+  {name:'Cointelegraph',    url:'https://cointelegraph.com/rss/tag/bitcoin'},
+  {name:'Decrypt',          url:'https://decrypt.co/feed'},
+];
+const tmo = ms => (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+const ENT = {amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ', rsquo:'’', lsquo:'‘', rdquo:'”', ldquo:'“', hellip:'…', mdash:'—', ndash:'–'};
+function stripHtml(s){
+  return String(s||'')
+    .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi,' ')
+    .replace(/<[^>]*>/g,' ')
+    .replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(+d))
+    .replace(/&([a-z]+);/gi,(m,e)=>ENT[e.toLowerCase()]||' ')
+    .replace(/\s+/g,' ').trim().slice(0,280);
+}
+
+async function fetchRss(f){
+  // 1) rss2json — แปลง RSS เป็น JSON, เปิด CORS ทุก origin
+  try{
+    const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f.url), {signal:tmo(15000)});
+    const j = await r.json();
+    if(j.status==='ok' && j.items && j.items.length)
+      return j.items.slice(0,6).map(it=>({
+        title:it.title, url:it.link, time:Date.parse(it.pubDate)||0, source:f.name,
+        img:it.thumbnail || (it.enclosure&&it.enclosure.link) || '',
+        desc:stripHtml(it.description || it.content || '')
+      })).filter(x=>x.title && String(x.url).startsWith('http'));
+  }catch(e){}
+  // 2) allorigins proxy + parse XML เอง
+  const r = await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(f.url), {signal:tmo(15000)});
+  const text = await r.text();
+  if(!text.includes('<item')) throw new Error(f.name);
+  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  return [...doc.querySelectorAll('item')].slice(0,6).map(it=>{
+    const q = t => it.querySelector(t)?.textContent?.trim() || '';
+    const media = it.getElementsByTagNameNS('*','content')[0] || it.getElementsByTagNameNS('*','thumbnail')[0];
+    return {title:q('title'), url:q('link'), time:Date.parse(q('pubDate'))||0, source:f.name,
+            img: it.querySelector('enclosure')?.getAttribute('url') || media?.getAttribute('url') || '',
+            desc: stripHtml(q('description'))};
+  }).filter(x=>x.title && x.url.startsWith('http'));
+}
+async function fetchCcNews(){
+  const r = await fetch('https://min-api.cryptocompare.com/data/v2/news/?categories=BTC&lang=EN', {signal:tmo(15000)});
+  const j = await r.json();
+  if(!j.Data || !j.Data.length) throw new Error('cc empty');
+  return j.Data.slice(0,8).map(n=>({title:n.title, url:n.url, time:n.published_on*1000, source:(n.source_info&&n.source_info.name)||n.source, img:n.imageurl||'', desc:stripHtml(n.body||'')}));
+}
+async function fetchHnNews(){
+  // Hacker News (Algolia API) — เปิด CORS เต็มรูปแบบ เสถียรมาก
+  const r = await fetch('https://hn.algolia.com/api/v1/search_by_date?query=bitcoin&tags=story&numericFilters=points>15&hitsPerPage=8', {signal:tmo(15000)});
+  const j = await r.json();
+  if(!j.hits || !j.hits.length) throw new Error('hn empty');
+  return j.hits.map(h=>({title:h.title, url:h.url || ('https://news.ycombinator.com/item?id='+h.objectID),
+    time:h.created_at_i*1000, source:'Hacker News', img:'',
+    desc:`▲ ${h.points} points · 💬 ${h.num_comments||0} ความเห็นจากชุมชนเทคโนโลยี — กดอ่านบทความต้นทางและการถกเถียง`})).filter(x=>x.title);
+}
+async function fetchRedditNews(){
+  const r = await fetch('https://www.reddit.com/r/Bitcoin/hot.json?limit=14', {signal:tmo(15000)});
+  const j = await r.json();
+  const posts = (j.data&&j.data.children||[]).map(c=>c.data).filter(d=>d && !d.stickied);
+  if(!posts.length) throw new Error('reddit empty');
+  return posts.slice(0,8).map(d=>({title:d.title, url:'https://www.reddit.com'+d.permalink,
+    time:d.created_utc*1000, source:'r/Bitcoin',
+    img:(d.thumbnail && d.thumbnail.startsWith('http')) ? d.thumbnail : '',
+    desc: stripHtml(d.selftext) || `👍 ${fmt(d.ups||0)} โหวต · 💬 ${fmt(d.num_comments||0)} ความเห็นในชุมชน r/Bitcoin`}));
+}
+
+// ---------- แปลไทยอัตโนมัติ ----------
+const TR_GLOSSARY = [
+  [/บิตคอยน์|บิทคอยน์/g,'Bitcoin'], [/อีเธอเรียม|อีเทอเรียม|อีเธอร์เรียม/g,'Ethereum'],
+  [/ฮาล์ฟวิ่ง|การลดลงครึ่งหนึ่ง|การแบ่งครึ่ง(?:รางวัล)?/g,'halving'],
+  [/แฮชเรท|แฮชเรต|อัตราแฮช/g,'hashrate'], [/เมมพูล/g,'mempool'],
+  [/บล็อกเชน|บล็อคเชน/g,'blockchain'], [/สเตเบิลคอยน์/g,'stablecoin'],
+  [/วอลเล็ต|กระเป๋าสตางค์(?:ดิจิทัล)?/g,'wallet'], [/ไลท์นิ่ง ?เน็ตเวิร์ก/g,'Lightning Network'],
+];
+const fixGlossary = s => { TR_GLOSSARY.forEach(([re,w])=> s = s.replace(re,w)); return s; };
+async function thTranslate(text){
+  text = String(text||'').trim();
+  if(!text) return '';
+  try{
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=th&dt=t&q='+encodeURIComponent(text.slice(0,4500)), {signal:tmo(15000)});
+    const j = await r.json();
+    const out = (j[0]||[]).map(x=>(x&&x[0])||'').join('');
+    if(out.trim()) return fixGlossary(out.trim());
+  }catch(e){}
+  return text; // แปลไม่ได้ → คงต้นฉบับ
+}
+const firstSentence = p => (String(p).split(/(?:\.|!|\?)\s+/)[0] || String(p));
+const toBullets = (txt, n=3) => String(txt).split(/(?<=[.!?])\s+|(?<=ครับ|ค่ะ|แล้ว)\s{2,}/).map(s=>s.trim()).filter(s=>s.length>15).slice(0,n);
+
+let newsItems = [], newsStatus = {}, newsPending = 0, newsView = [];
+async function translateFeatured(){
+  for(const n of newsView.slice(0,3)){
+    if(n._tr) continue;
+    n._tr = true;
+    const [t, d] = await Promise.all([thTranslate(n.title), thTranslate(n.desc)]);
+    n.thTitle = t!==n.title ? t : '';
+    n.thDesc = d!==n.desc ? d : '';
+    n._trDone = true;
+    renderNewsList();
+  }
+}
+function renderNewsList(){
+  const el = document.getElementById('newsList');
+  const seen = new Set();
+  const items = [...newsItems]
+    .filter(x=>{ const k=x.title.toLowerCase().slice(0,60); if(seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a,b)=>b.time-a.time).slice(0,16);
+  newsView = items;
+  const statusLine = Object.entries(newsStatus).map(([n,ok])=>`${esc(n)} ${ok?'✓':'✗'}`).join(' · ');
+  if(!items.length){
+    el.innerHTML = newsPending>0
+      ? `<div class="empty"><span class="e">📰</span>กำลังโหลดข่าวจากหลายแหล่ง...<br><span class="muted">${statusLine}</span></div>`
+      : `<div class="empty"><span class="e">😢</span>โหลดข่าวไม่สำเร็จทุกแหล่ง (${statusLine})<br>
+        <span class="muted">มักเกิดจากอินเทอร์เน็ต/firewall บล็อก — อ่านโดยตรงได้ที่</span><br>
+        <a href="https://bitcoinmagazine.com" target="_blank" rel="noopener" style="color:var(--btc-dark)">Bitcoin Magazine</a> ·
+        <a href="https://www.coindesk.com/tag/bitcoin" target="_blank" rel="noopener" style="color:var(--btc-dark)">CoinDesk</a> ·
+        <a href="https://cointelegraph.com/tags/bitcoin" target="_blank" rel="noopener" style="color:var(--btc-dark)">Cointelegraph</a></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="muted n-src" style="padding:0 4px">แหล่งข่าว: ${statusLine}${newsPending?' · กำลังโหลดเพิ่ม...':''} · ข่าวเด่น 3 อันดับแรกแปลไทยอัตโนมัติ 🇹🇭</div>` +
+    items.map((n,i)=>{
+      const featured = i<3;
+      const img = n.img
+        ? `<img src="${esc(n.img)}" loading="lazy" onerror="this.outerHTML='<div class=\\'n-ph\\'>₿</div>'" alt="">`
+        : `<div class="n-ph">₿</div>`;
+      let body;
+      if(featured){
+        const bullets = n.thDesc ? toBullets(n.thDesc) : [];
+        body = `
+        <div class="n-title">${esc(n.thTitle || n.title)}</div>
+        ${n.thTitle ? `<div class="n-orig">${esc(n.title)}</div>` : ''}
+        ${bullets.length ? `<ul class="n-bul">${bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`
+          : (n.thDesc || n.desc) ? `<div class="n-desc">${esc(n.thDesc || n.desc)}</div>` : ''}
+        ${!n._trDone ? `<div class="n-translating">🇹🇭 กำลังแปลไทย...</div>` : ''}
+        <div class="n-meta">
+          <span class="n-badge">📰 ${esc(n.source)}</span>${n.time?`<span>🕐 ${ago(n.time)}</span>`:''}
+          <button class="n-read" onclick="event.preventDefault();event.stopPropagation();openReader(${i})">🇹🇭 อ่านฉบับเต็มแปลไทย</button>
+        </div>`;
+      }else{
+        body = `
+        <div class="n-title">${esc(n.title)}</div>
+        ${n.desc?`<div class="n-desc">${esc(n.desc)}</div>`:''}
+        <div class="n-meta"><span class="n-badge">📰 ${esc(n.source)}</span>${n.time?`<span>🕐 ${ago(n.time)}</span>`:''}
+          <button class="n-read" style="padding:5px 12px" onclick="event.preventDefault();event.stopPropagation();openReader(${i})">🇹🇭 แปลไทย</button></div>`;
+      }
+      return `<a href="${esc(n.url)}" target="_blank" rel="noopener" class="${featured?'featured':''}">${img}<div style="min-width:0">${body}</div></a>`;
+    }).join('');
+  setTimeout(translateFeatured, 0);
+}
+
+// ---------- หน้าอ่านข่าวแปลไทย (เปิด tab ใหม่) ----------
+function readerShell(n){
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>🇹🇭 ${esc(n.title)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body{background:#fff9f2;color:#43321f;font-family:'Sarabun',sans-serif;line-height:1.8;margin:0}
+    .wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+    h1{font-family:'Kanit';font-size:1.6rem;line-height:1.5;color:#43321f;margin:14px 0 4px}
+    .orig{color:#a18a6d;font-style:italic;font-size:.9rem;margin-bottom:10px}
+    .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:#a18a6d;margin:14px 0 22px}
+    .badge{background:#fff4e7;border:1px solid #f5e2c8;border-radius:20px;padding:3px 12px;font-weight:700;color:#d97a0d}
+    .box{background:#fff;border:1px solid #f5e2c8;border-radius:16px;padding:20px 24px;margin-bottom:20px;box-shadow:0 3px 14px rgba(247,147,26,.08)}
+    .box h2{font-family:'Kanit';font-size:1.05rem;color:#d97a0d;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+    ul{margin:0;padding-left:22px} li{margin-bottom:8px}
+    p{margin:0 0 16px}
+    a{color:#d97a0d;font-weight:600}
+    .top{font-family:'Kanit';font-weight:700;color:#f7931a;font-size:1.05rem;text-decoration:none}
+    .dim{color:#a18a6d;font-size:.78rem}
+    .spin{display:inline-block;width:18px;height:18px;border:3px solid #f5e2c8;border-top-color:#f7931a;border-radius:50%;animation:r 1s linear infinite;vertical-align:-4px;margin-right:8px}
+    @keyframes r{to{transform:rotate(360deg)}}
+    .pho{height:14px;border-radius:7px;background:linear-gradient(90deg,#fff4e7,#ffe8cf,#fff4e7);background-size:200%;animation:sh 1.4s infinite;margin-bottom:12px}
+    @keyframes sh{to{background-position:-200% 0}}
+  </style></head><body><div class="wrap">
+  <a class="top" href="#" onclick="window.close();return false">← ₿ Portfolio Monitor</a>
+  <h1 id="rTitle">${esc(n.title)}</h1>
+  <div class="orig" id="rOrig"></div>
+  <div class="meta"><span class="badge">📰 ${esc(n.source)}</span><span>🕐 ${n.time? new Date(n.time).toLocaleString('th-TH'):''}</span>
+    <a href="${esc(n.url)}" target="_blank" rel="noopener">ต้นฉบับ ↗</a></div>
+  <div class="box" id="rStatus"><span class="spin"></span><b id="rStTxt">กำลังดึงเนื้อหาข่าวฉบับเต็ม...</b>
+    <div class="pho" style="margin-top:14px"></div><div class="pho" style="width:80%"></div><div class="pho" style="width:60%"></div></div>
+  <div id="rBody"></div>
+  <p class="dim">⚠️ แปลอัตโนมัติด้วยเครื่อง (คงคำศัพท์เฉพาะ เช่น Bitcoin, sats, halving, mempool) — ความหมายอาจคลาดเคลื่อน โปรดอ้างอิงต้นฉบับ · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
+  </div></body></html>`;
+}
+function openReader(i){
+  const n = newsView[i]; if(!n) return;
+  const w = window.open('about:blank', '_blank');
+  if(!w){ alert('เบราว์เซอร์บล็อก popup — อนุญาต popup ให้หน้านี้ก่อนครับ'); return; }
+  w.document.open(); w.document.write(readerShell(n)); w.document.close();
+  buildReader(n, w);
+}
+async function buildReader(n, w){
+  const $ = id => w.document.getElementById(id);
+  const setSt = t => { try{ $('rStTxt').textContent = t; }catch(e){} };
+  try{
+    // 1) ดึง HTML ของข่าวต้นฉบับผ่าน CORS proxy
+    let html = null;
+    for(const px of [u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+                     u=>'https://corsproxy.io/?url='+encodeURIComponent(u)]){
+      try{
+        const r = await fetch(px(n.url), {signal:tmo(20000)});
+        const t = await r.text();
+        if(t && t.length>600){ html = t; break; }
+      }catch(e){}
+    }
+    let paras = [];
+    if(html){
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script,style,nav,footer,header,aside,form,figure,iframe').forEach(x=>x.remove());
+      const root = doc.querySelector('article') || doc.querySelector('main') || doc.body;
+      paras = [...root.querySelectorAll('p')].map(p=>p.textContent.replace(/\s+/g,' ').trim())
+        .filter(t=>t.length>80 && !/cookie|subscribe|newsletter|sign up|advertis/i.test(t)).slice(0,26);
+    }
+    if(!paras.length) paras = [n.desc || n.title];
+    // 2) แปลหัวข้อ + เนื้อหา (ทีละชุด แสดงความคืบหน้า)
+    setSt('กำลังแปลหัวข้อข่าว...');
+    const thTitle = n.thTitle || await thTranslate(n.title);
+    $('rTitle').textContent = thTitle;
+    $('rOrig').textContent = n.title;
+    const thParas = [];
+    for(let i=0;i<paras.length;i+=4){
+      setSt(`กำลังแปลเนื้อหา... (${Math.min(i+4,paras.length)}/${paras.length} ย่อหน้า)`);
+      const batch = await Promise.all(paras.slice(i,i+4).map(thTranslate));
+      thParas.push(...batch);
+    }
+    // 3) สรุป bullet จากประโยคแรกของย่อหน้าแรก ๆ
+    const bullets = thParas.slice(0,6).map(p=>{
+      const s = firstSentence(p);
+      return s.length>200 ? s.slice(0,197)+'...' : s;
+    }).filter(s=>s.length>20).slice(0,5);
+    const summary = thParas.slice(0,2).join(' ').slice(0,420);
+    $('rStatus').style.display = 'none';
+    $('rBody').innerHTML = `
+      <div class="box"><h2>⚡ สรุปประเด็นสำคัญ</h2><ul>${bullets.map(b=>'<li>'+esc(b)+'</li>').join('')}</ul></div>
+      <div class="box"><h2>📝 สรุปย่อ</h2><p style="margin:0">${esc(summary)}${summary.length>=420?'...':''}</p></div>
+      <div class="box"><h2>📄 เนื้อหาฉบับแปลเต็ม</h2>${thParas.map(p=>'<p>'+esc(p)+'</p>').join('')}</div>`;
+  }catch(e){
+    try{
+      $('rStatus').innerHTML = `<b>😢 ดึง/แปลเนื้อหาไม่สำเร็จ</b><div class="dim" style="margin-top:6px">${esc(e.message||e)} — เว็บข่าวบางแห่งบล็อกการดึงเนื้อหา ลองกดอ่านต้นฉบับแทนครับ</div>`;
+    }catch(e2){}
+  }
+}
+function fetchNews(){
+  newsItems = []; newsStatus = {};
+  // แสดงผลทันทีที่แหล่งแรกตอบ ไม่ต้องรอครบทุกแหล่ง
+  const tasks = [
+    ['CryptoCompare', fetchCcNews],
+    ['Hacker News',   fetchHnNews],
+    ['r/Bitcoin',     fetchRedditNews],
+    ...NEWS_FEEDS.map(f=>[f.name, ()=>fetchRss(f)]),
+  ];
+  newsPending = tasks.length;
+  renderNewsList();
+  tasks.forEach(([name, fn])=>{
+    fn().then(items=>{ newsStatus[name]=true; newsItems.push(...items); })
+        .catch(()=>{ newsStatus[name]=false; })
+        .finally(()=>{ newsPending--; renderNewsList(); });
+  });
+}
+
+// ---------- pages (sidebar menu) ----------
+const PAGE_MAP = {
+  home:   ['sec-convert','sec-news'],
+  network:['sec-network'],
+  market: ['sec-market'],
+  port:   ['summaryCards','sec-growth','sec-holdings','sec-tx','sec-prices'],
+  retire: ['sec-retire'],
+};
+function setPage(p){
+  if(!PAGE_MAP[p]) p = 'home';
+  for(const [pg,ids] of Object.entries(PAGE_MAP))
+    ids.forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = (pg===p) ? '' : 'none'; });
+  document.querySelectorAll('.sidebar a').forEach(a=> a.classList.toggle('active', a.dataset.page===p));
+  localStorage.setItem('btcstd_page', p);
+  // วาดกราฟใหม่หลังแสดงผล (canvas ที่ถูกซ่อนมีขนาด 0)
+  if(p==='port') setTimeout(renderChart, 30);
+  if(p==='market') setTimeout(renderModelChart, 30);
+  window.scrollTo({top:0});
+}
+async function fetchHistory(){
+  try{
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=thb&days=365&interval=daily');
+    const j = await r.json();
+    priceHistory = j.prices.map(([t,p])=>({t:new Date(t).toISOString().slice(0,10), p}));
+    renderChart();
+  }catch(e){}
+}
+
+// ================= MARKET MODELS =================
+// จุดข้อมูลก่อนยุค Binance (ราคาโดยประมาณ ณ สิ้นเดือน) — ใช้เป็นจุดยึดสำหรับ Power Law fit
+const PRE2017 = [
+  ['2010-07-31',0.06],['2010-10-31',0.12],['2010-12-31',0.30],
+  ['2011-02-28',0.95],['2011-04-30',1.80],['2011-06-30',16.0],['2011-09-30',5.0],['2011-12-31',4.7],
+  ['2012-03-31',4.9],['2012-06-30',6.7],['2012-09-30',12.4],['2012-12-31',13.5],
+  ['2013-03-31',93],['2013-06-30',100],['2013-09-30',138],['2013-11-30',1100],['2013-12-31',757],
+  ['2014-03-31',450],['2014-06-30',600],['2014-09-30',390],['2014-12-31',320],
+  ['2015-03-31',245],['2015-06-30',263],['2015-09-30',236],['2015-12-31',430],
+  ['2016-03-31',415],['2016-06-30',670],['2016-09-30',605],['2016-12-31',960],
+  ['2017-03-31',1080],['2017-06-30',2480]
+].map(([d,p])=>({t:Date.parse(d+'T00:00:00Z'), p}));
+
+async function loadDailyHistory(){
+  if(usdHistory.length > 400) return;
+  // 1) Binance klines: ฟรี ไม่ต้องใช้ key รองรับ CORS — รายวันตั้งแต่ 2017-08-17
+  try{
+    const out = [];
+    let cursor = Date.UTC(2017,7,17);
+    for(let i=0;i<12;i++){
+      const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime=${cursor}`);
+      if(!r.ok) throw new Error('binance '+r.status);
+      const j = await r.json();
+      if(!j.length) break;
+      for(const k of j) out.push({t:k[0], p:+k[4]});
+      cursor = j[j.length-1][0] + 86400000;
+      if(j.length < 1000) break;
+    }
+    if(out.length > 400){ usdHistory = out; return; }
+  }catch(e){}
+  // 2) fallback: Coinbase Exchange — รายวันตั้งแต่ 2015-07 (300 แท่ง/ครั้ง)
+  try{
+    const out = [];
+    const DAY = 86400000;
+    let start = Date.UTC(2015,6,20);
+    while(start < Date.now()){
+      const end = Math.min(start + 300*DAY, Date.now());
+      const r = await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
+      if(!r.ok) throw new Error('coinbase '+r.status);
+      const j = await r.json(); // [time, low, high, open, close, vol] เรียงใหม่→เก่า
+      for(const k of j) out.push({t:k[0]*1000, p:k[4]});
+      start = end + DAY;
+    }
+    out.sort((a,b)=>a.t-b.t);
+    if(out.length > 400){ usdHistory = out; return; }
+  }catch(e){}
+  // 3) fallback: CoinGecko 365 วัน (โมเดลที่ต้องใช้ข้อมูลยาวจะแสดงเท่าที่คำนวณได้)
+  const r = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365');
+  if(!r.ok) throw new Error('coingecko '+r.status);
+  const j = await r.json();
+  usdHistory = j.prices.map(([t,p])=>({t,p}));
+}
+
+async function fetchModels(){
+  document.getElementById('modelGrid').innerHTML = '<div class="empty"><span class="e">📡</span>กำลังโหลดข้อมูลตลาด...</div>';
+  let fng = null, mvrvHist = null;
+  try{
+    const r = await fetch('https://api.alternative.me/fng/?limit=1');
+    const j = await r.json();
+    fng = j.data && j.data[0] ? {value:+j.data[0].value, cls:j.data[0].value_classification} : null;
+  }catch(e){}
+  try{
+    const r = await fetch('https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur&frequency=1d&page_size=10000');
+    const j = await r.json();
+    if(j.data && j.data.length){
+      mvrvHist = j.data.map(x=>({t:Date.parse(x.time), v:+x.CapMVRVCur})).filter(x=>isFinite(x.v));
+    }
+  }catch(e){}
+  try{
+    await loadDailyHistory();
+    models = computeModels(usdHistory, fng, mvrvHist);
+    renderModels(); renderModelChart();
+  }catch(e){
+    document.getElementById('modelGrid').innerHTML = `<div class="empty"><span class="e">😢</span>โหลดข้อมูลตลาดไม่สำเร็จ — ลองกดปุ่ม ⟳ ด้านบนอีกครั้ง<br><span class="muted">${e.message||e} · ถ้าเปิดจากไฟล์โดยตรง ลองเช็คอินเทอร์เน็ต/firewall</span></div>`;
+  }
+}
+
+function sma(arr, n, i){ // average of arr[i-n+1..i] (price array)
+  if(i+1 < n) return null;
+  let s = 0;
+  for(let k=i-n+1;k<=i;k++) s += arr[k];
+  return s/n;
+}
+function percentileRank(sortedArr, v){
+  let lo=0, hi=sortedArr.length;
+  while(lo<hi){ const mid=(lo+hi)>>1; if(sortedArr[mid]<=v) lo=mid+1; else hi=mid; }
+  return lo/sortedArr.length*100;
+}
+
+function computeModels(hist, fng, mvrvHist){
+  const ps = hist.map(x=>x.p);
+  const ts = hist.map(x=>x.t);
+  const n = ps.length;
+  const last = n-1;
+  const price = btcUsd || ps[last];
+
+  // --- ATH / drawdown ---
+  let ath = 0, athT = ts[0];
+  for(let i=0;i<n;i++) if(ps[i]>ath){ ath=ps[i]; athT=ts[i]; }
+  if(price>ath){ ath=price; athT=Date.now(); }
+  const drawdown = (price/ath-1)*100;
+
+  // --- Power Law: ln(p) = a + b·ln(days since genesis), OLS fit (รวมจุดยึดก่อน 2017) ---
+  const fitData = PRE2017.concat(hist);
+  const xs = [], ys = [];
+  for(const x of fitData){
+    const d = (x.t - GENESIS.getTime())/86400000;
+    if(d>0 && x.p>0){ xs.push(Math.log(d)); ys.push(Math.log(x.p)); }
+  }
+  const m = xs.length;
+  const mx = xs.reduce((a,b)=>a+b,0)/m, my = ys.reduce((a,b)=>a+b,0)/m;
+  let sxy=0, sxx=0;
+  for(let i=0;i<m;i++){ sxy += (xs[i]-mx)*(ys[i]-my); sxx += (xs[i]-mx)*(xs[i]-mx); }
+  const b = sxy/sxx, a = my - b*mx;
+  const resid = xs.map((x,i)=> ys[i] - (a + b*x));
+  const sortedRes = [...resid].sort((p,q)=>p-q);
+  const pct = q => sortedRes[Math.min(m-1, Math.floor(q*m))];
+  const loRes = pct(0.025), hiRes = pct(0.975);
+  const daysNow = (Date.now() - GENESIS.getTime())/86400000;
+  const plFair = Math.exp(a + b*Math.log(daysNow));
+  const plLo = plFair*Math.exp(loRes), plHi = plFair*Math.exp(hiRes);
+  const curRes = Math.log(price) - (a + b*Math.log(daysNow));
+  const plPercentile = sortedRes.filter(r=>r<=curRes).length/m*100;
+
+  // --- Mayer Multiple: price / 200DMA (+ เปอร์เซ็นไทล์เทียบประวัติทั้งหมด) ---
+  const dma200 = sma(ps, 200, last);
+  const mayer = dma200 ? price/dma200 : null;
+  let mayerPct = null;
+  if(mayer){
+    const series = [];
+    let runSum = 0;
+    for(let i=0;i<n;i++){
+      runSum += ps[i];
+      if(i>=200) runSum -= ps[i-200];
+      if(i>=199) series.push(ps[i]/(runSum/200));
+    }
+    series.sort((a,b)=>a-b);
+    mayerPct = percentileRank(series, mayer);
+  }
+
+  // --- MVRV (CoinMetrics community data) ---
+  let mvrv = null;
+  if(mvrvHist && mvrvHist.length>100){
+    const cur = mvrvHist[mvrvHist.length-1].v;
+    const vals = mvrvHist.map(x=>x.v).sort((a,b)=>a-b);
+    mvrv = {cur, pct:percentileRank(vals,cur), hist:mvrvHist,
+            max:vals[vals.length-1], min:vals[0],
+            lastDate:new Date(mvrvHist[mvrvHist.length-1].t).toISOString().slice(0,10)};
+  }
+
+  // --- 200 Week MA ---
+  const wma200 = n>=1400 ? sma(ps, 1400, last) : null;
+
+  // --- Pi Cycle Top: 111DMA vs 2×350DMA ---
+  const dma111 = sma(ps, 111, last);
+  const dma350x2 = n>=350 ? sma(ps, 350, last)*2 : null;
+  const piRatio = dma111 && dma350x2 ? dma111/dma350x2 : null;
+
+  // --- Stock-to-Flow (PlanB) ---
+  const HALVINGS = [
+    {date:Date.UTC(2009,0,3),  subsidy:50},
+    {date:Date.UTC(2012,10,28),subsidy:25},
+    {date:Date.UTC(2016,6,9),  subsidy:12.5},
+    {date:Date.UTC(2020,4,11), subsidy:6.25},
+    {date:Date.UTC(2024,3,20), subsidy:3.125},
+    {date:Date.UTC(2028,3,17), subsidy:1.5625},
+  ];
+  const BLOCKS_PER_DAY = 144;
+  let supply = 0, subsidyNow = 3.125;
+  const now = Date.now();
+  for(let i=0;i<HALVINGS.length;i++){
+    const start = HALVINGS[i].date;
+    const end = i+1<HALVINGS.length ? HALVINGS[i+1].date : Infinity;
+    if(now <= start) break;
+    if(now >= end){
+      supply += 210000 * HALVINGS[i].subsidy; // completed era = exactly 210,000 blocks
+    }else{
+      const days = (now-start)/86400000;
+      supply += Math.min(days*BLOCKS_PER_DAY, 210000) * HALVINGS[i].subsidy;
+      subsidyNow = HALVINGS[i].subsidy;
+      break;
+    }
+  }
+  supply = Math.min(supply, 20999999);
+  const flowYear = subsidyNow*BLOCKS_PER_DAY*365;
+  const s2f = supply/flowYear;
+  const s2fPrice = 0.4*Math.pow(s2f,3); // PlanB approximation: 0.4×S2F³ (USD)
+
+  return {price, a, b, plFair, plLo, plHi, plPercentile,
+          mayer, mayerPct, dma200, wma200, dma111, dma350x2, piRatio,
+          s2f, s2fPrice, supply, fng, mvrv, ath, athT, drawdown, ts, ps, n};
+}
+
+function badge(cls, txt){ return `<span class="badge ${cls}">${txt}</span>`; }
+
+function learn(html){ return `<details class="learn"><summary>โมเดลนี้คืออะไร?</summary>${html}</details>`; }
+
+function renderModels(){
+  if(!models) return;
+  const M = models;
+  const thb = v => usdThb ? ` · ฿${fmt(v*usdThb)}` : '';
+  const cards = [];
+
+  // Power Law
+  const plDiff = (M.price/M.plFair-1)*100;
+  const plBadge = M.plPercentile<25 ? badge('cheap','🟢 ถูกกว่าโมเดล — โซนสะสม')
+    : M.plPercentile>75 ? badge('hot','🔴 แพงกว่าโมเดล — โซนร้อนแรง')
+    : badge('fair','🟡 ใกล้มูลค่ายุติธรรม');
+  cards.push(`<div class="model">
+    <div class="name">⚡ Power Law Model</div>
+    <div class="val">${fmtUsd(M.plFair)}</div>
+    <div class="muted">มูลค่ายุติธรรมวันนี้${thb(M.plFair)}</div>
+    <div style="font-size:.82rem;margin-top:4px">ราคาจริง ${fmtUsd(M.price)} (<b class="${plDiff>=0?'neg':'pos'}">${plDiff>=0?'+':''}${fmt(plDiff,1)}%</b>)<br>กรอบล่าง–บน (95%): ${fmtUsd(M.plLo)} – ${fmtUsd(M.plHi)}<br>เทียบอดีต: ราคาวันนี้อยู่เปอร์เซ็นไทล์ที่ <b>${fmt(M.plPercentile,0)}</b> ของส่วนเบี่ยงเบนจากเส้นโมเดลตลอดประวัติศาสตร์</div>
+    ${plBadge}
+    ${learn(`<p><b>แนวคิด:</b> เสนอโดยนักฟิสิกส์ Giovanni Santostasi — ราคาบิตคอยน์ในสเกล log เติบโตเป็นเส้นตรงเมื่อเทียบกับ log ของอายุเครือข่าย (p = A·dⁿ) เหมือนปรากฏการณ์ทางธรรมชาติหลายอย่าง เช่น การเติบโตของเมืองหรือเครือข่าย</p>
+    <p><b>ค่าที่ fit ได้จากข้อมูลจริง:</b> n ≈ ${fmt(M.b,2)} หมายความว่าเมื่ออายุเครือข่ายเพิ่ม 2 เท่า ราคาเพิ่ม ~2^${fmt(M.b,1)} ≈ ${fmt(Math.pow(2,M.b),0)} เท่า</p>
+    <p><b>การใช้งาน:</b> ราคาแตะกรอบล่างในจุดต่ำสุดตลาดหมี (2015, 2018, 2022) และแตะกรอบบนในจุดสูงสุดของรอบ (2013, 2017, 2021) — เปอร์เซ็นไทล์ต่ำ = ถูกเทียบประวัติศาสตร์</p>
+    <p><b>จุดอ่อน:</b> สมมติว่าแพทเทิร์นในอดีตจะดำเนินต่อ ซึ่งไม่มีหลักประกัน และไวต่อช่วงข้อมูลที่ใช้ fit</p>`)}
+  </div>`);
+
+  // MVRV
+  if(M.mvrv){
+    const v = M.mvrv.cur;
+    const mb = v<1 ? badge('cheap','🟢 ต่ำกว่า 1 — ตลาดถือขาดทุน จุดต่ำรอบในอดีต')
+      : v<1.6 ? badge('cheap','🟢 โซนต่ำ — สะสมในอดีต')
+      : v<2.5 ? badge('fair','🟡 โซนกลาง')
+      : v<3.2 ? badge('info','🔵 เริ่มสูง — กำไรแฝงมาก')
+      : badge('hot','🔴 >3.2 — ใกล้ระดับจุดสูงสุดรอบก่อน ๆ');
+    cards.push(`<div class="model">
+      <div class="name">🧮 MVRV Ratio</div>
+      <div class="val">${fmt(v,2)}</div>
+      <div class="muted">Market Cap ÷ Realized Cap (ข้อมูล ณ ${M.mvrv.lastDate})</div>
+      <div style="font-size:.82rem;margin-top:4px">เทียบอดีต: อยู่เปอร์เซ็นไทล์ที่ <b>${fmt(M.mvrv.pct,0)}</b> ของประวัติทั้งหมด<br>จุดสูงสุดที่เคยมี ${fmt(M.mvrv.max,1)} (top 2011/2013) · 2017 ≈ 4.7 · 2021 ≈ 3.9<br>จุดต่ำสุดตลาดหมี: 2015 ≈ 0.55 · 2018 ≈ 0.7 · 2022 ≈ 0.75</div>
+      ${mb}
+      ${learn(`<p><b>แนวคิด:</b> MVRV = มูลค่าตลาด (ราคาปัจจุบัน × supply) หารด้วย Realized Cap (มูลค่ารวมของทุกเหรียญ ณ ราคาที่ถูกย้ายครั้งล่าสุดบนเชน) — เป็นโมเดล on-chain ยอดนิยมจาก Murad/Puell และพัฒนาต่อโดย Glassnode</p>
+      <p><b>ความหมาย:</b> MVRV 2.0 = ผู้ถือโดยเฉลี่ยมีกำไรแฝง 100% · ต่ำกว่า 1 = ตลาดโดยรวมถือขาดทุน ซึ่งในอดีตคือจุดยอมแพ้ (capitulation) และเป็นโอกาสซื้อที่ดีที่สุด</p>
+      <p><b>เทียบอดีต:</b> ทุก cycle top จะมี MVRV พุ่งสูง (2013: ~5.6, 2017: ~4.7, 2021: ~3.9 — สังเกตว่าจุดสูงสุดลดลงเรื่อย ๆ ทุกsuper cycle) ส่วน bear bottom อยู่ 0.5–0.8</p>
+      <p><b>จุดอ่อน:</b> เหรียญที่หายสาบสูญ/Satoshi's coins ทำให้ Realized Cap เพี้ยนเล็กน้อย และเพดานแต่ละรอบไม่เท่ากัน</p>`)}
+    </div>`);
+  }
+
+  // Mayer Multiple
+  if(M.mayer){
+    const mb = M.mayer<0.8 ? badge('cheap','🟢 ต่ำมาก — โซนสะสมในอดีต')
+      : M.mayer<1.2 ? badge('fair','🟡 โซนปกติ')
+      : M.mayer<2.4 ? badge('info','🔵 ขาขึ้น — ยังไม่ร้อนเกิน')
+      : badge('hot','🔴 >2.4 — ร้อนแรงมากในอดีต');
+    cards.push(`<div class="model">
+      <div class="name">📏 Mayer Multiple</div>
+      <div class="val">${fmt(M.mayer,2)}×</div>
+      <div class="muted">ราคา ÷ ค่าเฉลี่ย 200 วัน (${fmtUsd(M.dma200)})</div>
+      <div style="font-size:.82rem;margin-top:4px">เทียบอดีต: สูงกว่า <b>${fmt(M.mayerPct,0)}%</b> ของทุกวันในประวัติข้อมูล</div>
+      ${mb}
+      ${learn(`<p><b>แนวคิด:</b> คิดค้นโดย Trace Mayer นักลงทุนบิตคอยน์ยุคแรก — วัดว่าราคา "ยืด" ไปจากแนวโน้มระยะยาว (200DMA) แค่ไหน</p>
+      <p><b>เกณฑ์จากสถิติย้อนหลัง:</b> ค่าเฉลี่ยระยะยาว ~1.4 · ต่ำกว่า 0.8 = ตลาดหมีลึก (เกิดน้อยมาก เป็นโซนซื้อที่ดีในอดีต) · สูงกว่า 2.4 = เกิดเพียง ~10% ของเวลา และมักใกล้จุดสูงสุดของรอบ</p>
+      <p><b>จุดอ่อน:</b> เป็นตัวชี้วัดตาม momentum ไม่ใช่มูลค่าพื้นฐาน — ใช้ดูความร้อนแรงระยะกลางเท่านั้น</p>`)}
+    </div>`);
+  }
+
+  // S2F
+  cards.push(`<div class="model">
+    <div class="name">💎 Stock-to-Flow (PlanB)</div>
+    <div class="val">${fmtUsd(M.s2fPrice)}</div>
+    <div class="muted">ราคาตามโมเดล${thb(M.s2fPrice)}</div>
+    <div style="font-size:.82rem;margin-top:4px">S2F ratio ≈ <b>${fmt(M.s2f,0)}</b> (supply ${fmt(M.supply/1e6,2)}M ÷ ผลิตใหม่/ปี)<br>ราคาจริงคิดเป็น ${fmt(M.price/M.s2fPrice*100,0)}% ของโมเดล</div>
+    ${badge('info','ℹ️ โมเดลเชิงความหายาก')}
+    ${learn(`<p><b>แนวคิด:</b> เสนอโดย PlanB (2019) — มูลค่าสินทรัพย์สัมพันธ์กับความหายาก วัดด้วย S2F = ปริมาณที่มีอยู่ ÷ ปริมาณผลิตใหม่ต่อปี (ทอง ≈ 60, เงิน ≈ 22, BTC ปัจจุบัน ≈ ${fmt(M.s2f,0)} และเพิ่มขึ้น 2 เท่าทุก halving)</p>
+    <p><b>สูตร:</b> ราคา ≈ 0.4 × S2F³ — เคยทำนายแม่นช่วง 2012–2021 จนโด่งดังมาก</p>
+    <p><b>เทียบอดีต:</b> หลัง halving 2024 ราคาจริงต่ำกว่าโมเดลมาก นักวิเคราะห์ส่วนใหญ่มองว่าโมเดล "พัง" เพราะ demand สำคัญกว่า supply — แสดงไว้เพื่อการเปรียบเทียบทางประวัติศาสตร์</p>`)}
+  </div>`);
+
+  // Pi Cycle
+  if(M.piRatio){
+    const pb = M.piRatio>=1 ? badge('hot','🔴 สัญญาณจุดสูงสุด!')
+      : M.piRatio>0.9 ? badge('fair','🟠 ใกล้สัญญาณ — ระวัง')
+      : badge('cheap','🟢 ยังห่างสัญญาณ top');
+    cards.push(`<div class="model">
+      <div class="name">🥧 Pi Cycle Top</div>
+      <div class="val">${fmt(M.piRatio*100,1)}%</div>
+      <div class="muted">111DMA (${fmtUsd(M.dma111)}) เทียบ 2×350DMA (${fmtUsd(M.dma350x2)})</div>
+      ${pb}
+      ${learn(`<p><b>แนวคิด:</b> คิดค้นโดย Philip Swift (2019) — เมื่อค่าเฉลี่ย 111 วันตัดขึ้นเหนือ 2 เท่าของค่าเฉลี่ย 350 วัน = ตลาดร้อนแรงเกินยั่งยืน (350/111 ≈ π จึงได้ชื่อนี้)</p>
+      <p><b>เทียบอดีต:</b> ชี้จุดสูงสุดของรอบได้แม่นภายในไม่กี่วัน — เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021</p>
+      <p><b>จุดอ่อน:</b> เป็นสัญญาณ "จุดพีคของความร้อนแรง" ไม่ใช่เครื่องมือหามูลค่า และอาจไม่เกิดในรอบที่ตลาดเปลี่ยนพฤติกรรม (เช่นมี ETF/สถาบันถือยาว)</p>`)}
+    </div>`);
+  }
+
+  // 200 WMA
+  if(M.wma200){
+    const r = M.price/M.wma200;
+    const wb = r<1.05 ? badge('cheap','🟢 ใกล้/ต่ำกว่า 200WMA — จุดต่ำรอบในอดีต') : r>3 ? badge('hot','🔴 สูงกว่า 200WMA มาก') : badge('fair','🟡 เหนือฐานราคาระยะยาว');
+    cards.push(`<div class="model">
+      <div class="name">🛡️ 200-Week MA</div>
+      <div class="val">${fmtUsd(M.wma200)}</div>
+      <div class="muted">ราคาปัจจุบัน = ${fmt(r,2)}× ของ 200WMA</div>
+      ${wb}
+      ${learn(`<p><b>แนวคิด:</b> เส้นค่าเฉลี่ย 200 สัปดาห์ (~4 ปี ≈ 1 รอบ halving) — "ราคาพื้น" ที่แข็งแกร่งที่สุดของบิตคอยน์ในเชิงสถิติ</p>
+      <p><b>เทียบอดีต:</b> จุดต่ำสุดของตลาดหมีทุกครั้ง (2015, 2018-19, 2020 โควิด, 2022) ราคาลงมาแตะหรือหลุดเส้นนี้เพียงช่วงสั้น ๆ แล้วฟื้นเสมอ — ระยะห่างจากเส้นนี้จึงบอก downside risk คร่าว ๆ</p>
+      <p><b>จุดอ่อน:</b> เป็นเส้นที่ขยับช้ามาก ใช้บอกพื้นมากกว่าบอกเพดาน</p>`)}
+    </div>`);
+  }
+
+  // Fear & Greed
+  if(M.fng){
+    const v = M.fng.value;
+    const fngTh = {'Extreme Fear':'กลัวสุดขีด 😱','Fear':'กลัว 😨','Neutral':'เป็นกลาง 😐','Greed':'โลภ 🤑','Extreme Greed':'โลภสุดขีด 🤯'}[M.fng.cls] || M.fng.cls;
+    const col = v<25?'var(--red)': v<45?'#fb923c': v<55?'var(--gold)': v<75?'#a3e635':'var(--green)';
+    const fb = v<25 ? badge('cheap','🟢 คนกลัวมาก — ในอดีตมักเป็นโอกาส') : v>75 ? badge('hot','🔴 คนโลภมาก — ระวังแรงขาย') : badge('fair','🟡 อารมณ์ตลาดกลาง ๆ');
+    cards.push(`<div class="model">
+      <div class="name">🌡️ Fear & Greed Index</div>
+      <div class="gauge-wrap" style="margin-top:8px">
+        <div class="gauge" style="background:conic-gradient(${col} ${v*3.6}deg, var(--card3) 0deg)"><span>${v}</span></div>
+        <div><div class="val" style="font-size:1.1rem;margin:0">${fngTh}</div><div class="muted">ดัชนีอารมณ์ตลาดวันนี้ (0–100)</div></div>
+      </div>
+      ${fb}
+      ${learn(`<p><b>แนวคิด:</b> ดัชนีโดย alternative.me รวมความผันผวน, โมเมนตัม/วอลุ่ม, social media, dominance และ Google Trends เป็นคะแนน 0 (กลัวสุดขีด) – 100 (โลภสุดขีด)</p>
+      <p><b>เทียบอดีต:</b> ค่าต่ำกว่า 10 เกิดในจุดต่ำสำคัญ (มี.ค. 2020, มิ.ย. 2022) ส่วนค่า 90+ มักอยู่ใกล้จุดพีคระยะสั้น — เป็นดัชนี contrarian: "จงกลัวเมื่อคนอื่นโลภ และโลภเมื่อคนอื่นกลัว"</p>`)}
+    </div>`);
+  }
+
+  document.getElementById('modelGrid').innerHTML = cards.join('');
+
+  // overall verdict
+  let score = 0, cnt = 0;
+  score += (50 - M.plPercentile)/50; cnt++;                          // + = cheap
+  if(M.mayer){ score += (1.4 - M.mayer)/1.0; cnt++; }
+  if(M.piRatio){ score += (0.9 - M.piRatio)*2; cnt++; }
+  if(M.fng){ score += (50 - M.fng.value)/50; cnt++; }
+  if(M.mvrv){ score += (2.0 - M.mvrv.cur)/1.5; cnt++; }
+  const avg = score/cnt;
+  const v = avg > 0.35 ? {e:'🛒', t:'ภาพรวม: ราคาอยู่โซน "ถูก" เมื่อเทียบโมเดลส่วนใหญ่', s:'หลายโมเดลชี้ว่าต่ำกว่ามูลค่า — ในอดีตเป็นโซนสะสมของนักลงทุนระยะยาว'}
+    : avg < -0.35 ? {e:'🌋', t:'ภาพรวม: ราคาอยู่โซน "ร้อนแรง" เมื่อเทียบโมเดลส่วนใหญ่', s:'หลายโมเดลชี้ว่าสูงกว่ามูลค่า — ในอดีตเป็นช่วงที่ความเสี่ยงระยะสั้นสูง'}
+    : {e:'⚖️', t:'ภาพรวม: ราคาอยู่โซน "สมดุล" ตามโมเดลส่วนใหญ่', s:'ไม่ถูกไม่แพงชัดเจน — DCA สม่ำเสมอตามแผนคือกลยุทธ์ที่โมเดลไม่ต้องเดา'};
+  document.getElementById('verdictBox').innerHTML = `<div class="verdict"><span class="e">${v.e}</span><div><b>${v.t}</b><div class="muted">${v.s}</div></div></div>`;
+
+  renderNarrative(M);
+}
+
+// ---------- market narrative: วิเคราะห์ปัจจุบัน + เทียบอดีต ----------
+function renderNarrative(M){
+  const today = new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+  const athDate = new Date(M.athT).toLocaleDateString('th-TH',{year:'numeric',month:'short'});
+  const ps = [];
+
+  ps.push(`<p>ณ วันที่ ${today} ราคา Bitcoin อยู่ที่ <b>${fmtUsd(M.price)}</b>${usdThb?` (≈฿${fmt(M.price*usdThb)})`:''} ${M.drawdown>-1? 'ใกล้จุดสูงสุดตลอดกาล' : `ต่ำกว่าจุดสูงสุดตลอดกาล ${fmtUsd(M.ath)} (${athDate}) อยู่ <b>${fmt(Math.abs(M.drawdown),1)}%</b>`}</p>`);
+
+  // valuation vs models
+  const plPos = M.plPercentile<25?'โซนล่าง (ถูกเชิงประวัติศาสตร์)': M.plPercentile>75?'โซนบน (แพงเชิงประวัติศาสตร์)':'โซนกลาง';
+  ps.push(`<p><b>มุมมองมูลค่า:</b> เทียบเส้น Power Law ราคาอยู่${M.price>M.plFair?'เหนือ':'ใต้'}มูลค่ายุติธรรม (${fmtUsd(M.plFair)}) ${fmt(Math.abs(M.price/M.plFair-1)*100,0)}% จัดอยู่ใน${plPos} — เปอร์เซ็นไทล์ที่ ${fmt(M.plPercentile,0)} ของทุกวันที่ผ่านมา</p>
+  <div class="hist">📜 ในอดีต: จุดต่ำสุดตลาดหมี 2015/2018/2022 ลงไปแตะเปอร์เซ็นไทล์ ~2-10 ส่วนจุดสูงสุดของรอบ 2013/2017/2021 ขึ้นไปแตะ ~95-99</div>`);
+
+  // on-chain / heat
+  if(M.mvrv){
+    const v = M.mvrv.cur;
+    const zone = v<1?'ตลาดโดยรวมถือขาดทุน — ระดับเดียวกับจุดยอมแพ้ในอดีต': v<1.6?'กำไรแฝงยังต่ำ ใกล้โซนสะสมของรอบก่อน ๆ': v<2.5?'กำไรแฝงระดับกลาง ตลาดยังไม่ euphoria': v<3.2?'กำไรแฝงสูง เริ่มเข้าเขตที่รอบก่อนเริ่มแจกจ่าย':'สูงเทียบเท่าบริเวณจุดสูงสุดของรอบ 2021 (~3.9)';
+    ps.push(`<p><b>มุมมอง on-chain (MVRV ${fmt(v,2)}):</b> ${zone} — สูงกว่า ${fmt(M.mvrv.pct,0)}% ของทุกวันในประวัติ</p>
+    <div class="hist">📜 ในอดีต: top 2013 ≈ 5.6 · top 2017 ≈ 4.7 · top 2021 ≈ 3.9 (เพดานลดลงทุกรอบ) · bottom 2015 ≈ 0.55 · 2018 ≈ 0.7 · 2022 ≈ 0.75</div>`);
+  }
+
+  // momentum
+  if(M.mayer && M.piRatio){
+    const heat = M.mayer>2.4?'ร้อนแรงจัด': M.mayer>1.4?'อุ่น ๆ เหนือค่าเฉลี่ยระยะยาว': M.mayer>0.9?'ปกติ':'เย็น (ต่ำกว่าแนวโน้ม)';
+    ps.push(`<p><b>มุมมองโมเมนตัม:</b> Mayer Multiple ${fmt(M.mayer,2)}× (${heat}, สูงกว่า ${fmt(M.mayerPct,0)}% ของประวัติ) · Pi Cycle อยู่ที่ ${fmt(M.piRatio*100,0)}% ของสัญญาณ top ${M.piRatio>0.9?'— ใกล้ระดับที่เคยชี้จุดพีคของรอบ ควรเพิ่มความระมัดระวัง':'— ยังไม่มีสัญญาณจุดสูงสุดของรอบ'}${M.wma200?` · ฐานราคา 200WMA อยู่ที่ ${fmtUsd(M.wma200)} (downside เชิงสถิติ ~${fmt((1-M.wma200/M.price)*100,0)}%)`:''}</p>`);
+  }
+
+  // sentiment + conclusion
+  if(M.fng) ps.push(`<p><b>อารมณ์ตลาด:</b> Fear & Greed ${M.fng.value}/100 ${M.fng.value<25?'— ความกลัวระดับนี้ในอดีต (มี.ค. 2020, มิ.ย. 2022) มักเป็นโอกาสของนักลงทุนระยะยาว': M.fng.value>75?'— ความโลภระดับนี้มักอยู่ใกล้จุดพีคระยะสั้น':'— อารมณ์ตลาดไม่สุดขั้ว ไม่ได้ให้สัญญาณ contrarian ชัดเจน'}</p>`);
+
+  ps.push(`<p class="muted" style="font-size:.78rem">บทวิเคราะห์สร้างอัตโนมัติจากค่าโมเดล ณ เวลาโหลดข้อมูล — สำหรับชาว Bitcoin Standard เป้าหมายที่แท้จริงคือจำนวน sats ไม่ใช่มูลค่า fiat 🧡</p>`);
+
+  document.getElementById('marketNarrative').innerHTML = `<div class="narrative"><h3>📝 บทวิเคราะห์ตลาดวันนี้ เทียบกับอดีต</h3>${ps.join('')}</div>`;
+}
+
+function setModelChart(m){
+  modelChartMode = m;
+  ['powerlaw','mayer','picycle','mvrv'].forEach(x=> document.getElementById('mtab-'+x).classList.toggle('active', x===m));
+  renderModelChart();
+}
+function renderModelChart(){
+  if(!models) return;
+  const M = models;
+  if(mChart){ mChart.destroy(); mChart=null; }
+  const ctx = document.getElementById('modelChart');
+  const note = document.getElementById('modelChartNote');
+
+  // MVRV chart (คนละสเกลกับกราฟราคา)
+  if(modelChartMode==='mvrv'){
+    if(!M.mvrv){ note.textContent='โหลดข้อมูล MVRV ไม่สำเร็จ (CoinMetrics) — กด ⟳ เพื่อลองใหม่'; return; }
+    const H = M.mvrv.hist;
+    const step = Math.max(1, Math.floor(H.length/900));
+    const pts = []; for(let i=0;i<H.length;i+=step) pts.push(H[i]); if(pts[pts.length-1]!==H[H.length-1]) pts.push(H[H.length-1]);
+    note.textContent = 'MVRV Ratio ตลอดประวัติ — เหนือเส้นแดง (3.2) ใกล้จุดสูงสุดรอบก่อน ๆ · ใต้เส้นเขียว (1.0) ตลาดถือขาดทุน = โซนยอมแพ้/สะสมในอดีต';
+    mChart = new Chart(ctx,{
+      type:'line',
+      data:{labels:pts.map(x=>new Date(x.t).toISOString().slice(0,10)), datasets:[
+        {label:'MVRV', data:pts.map(x=>x.v), borderColor:'#f7931a', borderWidth:1.6, pointRadius:0, fill:false},
+        {label:'โซนร้อน (3.2)', data:pts.map(()=>3.2), borderColor:'rgba(225,29,72,.6)', borderWidth:1, pointRadius:0, borderDash:[4,4], fill:false},
+        {label:'โซนยอมแพ้ (1.0)', data:pts.map(()=>1), borderColor:'rgba(22,163,74,.6)', borderWidth:1, pointRadius:0, borderDash:[4,4], fill:false},
+      ]},
+      options:{responsive:true, maintainAspectRatio:false, animation:false,
+        interaction:{mode:'index',intersect:false},
+        scales:{y:{grid:{color:'#f3e3cb'}, ticks:{color:'#a18a6d'}}, x:{grid:{display:false}, ticks:{color:'#a18a6d',maxTicksLimit:10}}},
+        plugins:{legend:{labels:{color:'#43321f',boxWidth:18}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.y,2)}`}}}
+      }
+    });
+    return;
+  }
+
+  // downsample to ~900 points
+  const step = Math.max(1, Math.floor(M.n/900));
+  const idx = []; for(let i=0;i<M.n;i+=step) idx.push(i); if(idx[idx.length-1]!==M.n-1) idx.push(M.n-1);
+  const labels = idx.map(i=> new Date(M.ts[i]).toISOString().slice(0,10));
+  const price = idx.map(i=> M.ps[i]);
+  let datasets = [{label:'ราคา BTC (USD)', data:price, borderColor:'#f7931a', backgroundColor:'rgba(247,147,26,.08)', borderWidth:1.8, pointRadius:0, fill:false}];
+  let logScale = true;
+
+  if(modelChartMode==='powerlaw'){
+    const fair = idx.map(i=>{ const d=(M.ts[i]-GENESIS.getTime())/86400000; return Math.exp(M.a+M.b*Math.log(d)); });
+    datasets.push(
+      {label:'Power Law fair value', data:fair, borderColor:'#60a5fa', borderWidth:1.6, pointRadius:0, borderDash:[6,4], fill:false},
+      {label:'กรอบบน (97.5%)', data:fair.map((f,k)=> f*(M.plHi/M.plFair)), borderColor:'rgba(225,29,72,.6)', borderWidth:1, pointRadius:0, borderDash:[3,3], fill:false},
+      {label:'กรอบล่าง (2.5%)', data:fair.map((f,k)=> f*(M.plLo/M.plFair)), borderColor:'rgba(22,163,74,.6)', borderWidth:1, pointRadius:0, borderDash:[3,3], fill:false},
+    );
+    note.textContent = 'สเกล log — ราคา BTC เทียบเส้น Power Law ที่ fit จากประวัติทั้งหมด พร้อมกรอบความน่าจะเป็น 95%';
+  }else if(modelChartMode==='mayer'){
+    const d200 = idx.map(i=> sma(M.ps,200,i));
+    datasets.push(
+      {label:'200DMA', data:d200, borderColor:'#60a5fa', borderWidth:1.6, pointRadius:0, fill:false},
+      {label:'200DMA × 2.4 (โซนร้อน)', data:d200.map(v=> v? v*2.4:null), borderColor:'rgba(225,29,72,.6)', borderWidth:1, pointRadius:0, borderDash:[3,3], fill:false},
+    );
+    note.textContent = 'สเกล log — Mayer Multiple = ราคา ÷ 200DMA · เหนือเส้นแดง (2.4×) คือโซนร้อนแรงตามประวัติศาสตร์';
+  }else{
+    const d111 = idx.map(i=> sma(M.ps,111,i));
+    const d350x2 = idx.map(i=> { const s=sma(M.ps,350,i); return s? s*2:null; });
+    datasets.push(
+      {label:'111DMA', data:d111, borderColor:'#4ade80', borderWidth:1.6, pointRadius:0, fill:false},
+      {label:'350DMA × 2', data:d350x2, borderColor:'#fb7185', borderWidth:1.6, pointRadius:0, fill:false},
+    );
+    note.textContent = 'สเกล log — เมื่อเส้นเขียว (111DMA) ตัดขึ้นเหนือเส้นแดง (2×350DMA) = สัญญาณจุดสูงสุดของรอบในอดีต';
+  }
+
+  mChart = new Chart(ctx,{
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{mode:'index',intersect:false},
+      scales:{
+        y:{type: logScale?'logarithmic':'linear', grid:{color:'#f3e3cb'}, ticks:{color:'#a18a6d', callback:v=>fmtUsd(v)}},
+        x:{grid:{display:false}, ticks:{color:'#a18a6d', maxTicksLimit:10}}
+      },
+      plugins:{
+        legend:{labels:{color:'#43321f', boxWidth:18}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtUsd(c.parsed.y)}`}}
+      }
+    }
+  });
+}
+
+// ---------- holdings math ----------
+function currentPrice(asset){
+  if(asset==='THB') return 1;
+  if(asset==='BTC') return btcPrice || Number(prices.BTC) || 0;
+  return Number(prices[asset]) || 0;
+}
+function isInflow(t){ return t.type==='buy' || t.type==='deposit'; }
+
+function computeHoldings(list){
+  const h = {};
+  for(const t of (list||txs)){
+    const k = t.port+'|'+t.asset;
+    h[k] = h[k] || {port:t.port, asset:t.asset, amount:0, costThb:0};
+    const gross = t.amount * (t.price_thb||0);
+    if(isInflow(t)){
+      h[k].amount += t.amount;
+      h[k].costThb += gross + (t.fee_thb||0);
+    }else{
+      const avg = h[k].amount>0 ? h[k].costThb/h[k].amount : 0;
+      h[k].costThb -= Math.min(t.amount, h[k].amount) * avg;
+      h[k].amount -= t.amount;
+    }
+  }
+  return h;
+}
+function portTotals(){
+  const h = computeHoldings();
+  const out = {total:{thb:0,cost:0}};
+  PORTS.forEach(p=> out[p]={thb:0,cost:0});
+  for(const k in h){
+    const x = h[k];
+    if(x.amount <= 1e-12) continue;
+    const v = x.amount * currentPrice(x.asset);
+    out[x.port].thb += v; out[x.port].cost += x.costThb;
+    out.total.thb += v;   out.total.cost += x.costThb;
+  }
+  return out;
+}
+
+// ---------- rendering ----------
+function renderAll(){
+  renderSummary(); renderHoldings(); renderTxs(); renderPrices(); renderRetire(); renderChart(); renderAssetFilter();
+}
+
+function renderSummary(){
+  const t = portTotals();
+  const el = document.getElementById('summaryCards');
+  const mk = (label,o,accent)=>{
+    const pl = o.thb - o.cost;
+    const plPct = o.cost>0 ? pl/o.cost*100 : 0;
+    return `<div class="card" style="--accent:${accent}">
+      <div class="label"><span class="dot" style="background:${accent};color:${accent}"></span>${label}</div>
+      <div class="big sats">${fmtBtc(o.thb)}</div>
+      <div class="sub">฿${fmt(o.thb)} THB</div>
+      <div class="pl ${pl>=0?'pos':'neg'}">${pl>=0?'▲':'▼'} ฿${fmt(Math.abs(pl))} (${fmt(plPct,1)}%)</div>
+    </div>`;
+  };
+  el.innerHTML =
+    mk('รวมทั้งหมด (Total)', t.total, 'var(--btc)') +
+    mk(PORT_TH.saving, t.saving, 'var(--green)') +
+    mk(PORT_TH.invest, t.invest, 'var(--blue)') +
+    mk(PORT_TH.retire, t.retire, 'var(--purple)');
+}
+
+function renderHoldings(){
+  const h = computeHoldings();
+  const tb = document.querySelector('#holdingsTable tbody');
+  const rows = Object.values(h).filter(x=>x.amount>1e-12)
+    .sort((a,b)=> PORTS.indexOf(a.port)-PORTS.indexOf(b.port) || (b.amount*currentPrice(b.asset))-(a.amount*currentPrice(a.asset)));
+  tb.innerHTML = rows.map(x=>{
+    const cp = currentPrice(x.asset);
+    const v = x.amount*cp;
+    const avg = x.amount>0 ? x.costThb/x.amount : 0;
+    const pl = v - x.costThb;
+    const plPct = x.costThb>0 ? pl/x.costThb*100 : 0;
+    return `<tr>
+      <td><span class="tag ${x.port}">${x.port}</span></td>
+      <td><b>${x.asset}</b></td>
+      <td class="num">${fmtAmt(x.asset,x.amount)}</td>
+      <td class="num">${fmt(avg,2)}</td>
+      <td class="num">${cp? fmt(cp,2):'<span class="neg">ใส่ราคา ↓</span>'}</td>
+      <td class="num">฿${fmt(v)}</td>
+      <td class="num" style="color:var(--btc-dark)">${fmtBtc(v)}</td>
+      <td class="num ${pl>=0?'pos':'neg'}">${fmt(pl)} (${fmt(plPct,1)}%)</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" class="empty"><span class="e">🪙</span>ยังไม่มีสินทรัพย์</td></tr>`;
+}
+
+function renderTxs(){
+  const fP = document.getElementById('fPort').value;
+  const fA = document.getElementById('fAsset').value;
+  const fT = document.getElementById('fType').value;
+  const list = txs.map((t,i)=>({...t,_i:i}))
+    .filter(t=>(!fP||t.port===fP)&&(!fA||t.asset===fA)&&(!fT||t.type===fT))
+    .sort((a,b)=> b.date.localeCompare(a.date) || b._i-a._i);
+  document.getElementById('txCount').textContent = `${list.length} รายการ`;
+  document.getElementById('txEmpty').style.display = txs.length? 'none':'block';
+  document.querySelector('#txTable tbody').innerHTML = list.map(t=>`<tr>
+    <td>${t.date}</td>
+    <td><span class="tag ${t.port}">${t.port}</span></td>
+    <td><span class="tag ${t.type}">${t.type}</span></td>
+    <td><b>${t.asset}</b></td>
+    <td class="num">${fmtAmt(t.asset,t.amount)}</td>
+    <td class="num">${fmt(t.price_thb,2)}</td>
+    <td class="num">฿${fmt(t.amount*(t.price_thb||0))}</td>
+    <td class="num">${fmt(t.fee_thb||0,2)}</td>
+    <td class="muted">${t.note||''}</td>
+    <td><button class="danger" onclick="delTx(${t._i})" title="ลบ">✕</button></td>
+  </tr>`).join('');
+}
+
+function renderAssetFilter(){
+  const assets = [...new Set(txs.map(t=>t.asset))].sort();
+  const sel = document.getElementById('fAsset');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">ทุกสินทรัพย์</option>' + assets.map(a=>`<option>${a}</option>`).join('');
+  sel.value = cur;
+  document.getElementById('assetList').innerHTML = assets.map(a=>`<option value="${a}">`).join('');
+}
+
+function renderPrices(){
+  const assets = [...new Set(txs.map(t=>t.asset))].filter(a=>a!=='THB').sort((a,b)=> a==='BTC'?-1: b==='BTC'?1: a.localeCompare(b));
+  document.querySelector('#priceTable tbody').innerHTML = assets.map(a=>{
+    const auto = a==='BTC' && btcPrice;
+    return `<tr><td><b>${a}</b>${auto?' <span class="muted">(อัตโนมัติ)</span>':''}</td>
+      <td class="num">${auto? fmt(btcPrice,2) : `<input type="number" step="any" value="${prices[a]||''}" onchange="setPrice('${a}',this.value)">`}</td>
+      <td></td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="empty">เพิ่มธุรกรรมก่อน</td></tr>';
+}
+function setPrice(a,v){ prices[a]=Number(v)||0; savePrices(); renderAll(); }
+
+// ---------- retirement ----------
+function renderRetire(){
+  ['targetSats','monthlyExpense','monthlyDca','swr'].forEach(id=>{
+    if(settings[id]!=null && document.activeElement?.id!==id) document.getElementById(id).value = settings[id];
+  });
+  const h = computeHoldings();
+  let retireThb = 0, retireBtcSats = 0;
+  for(const k in h){
+    const x = h[k];
+    if(x.port!=='retire' || x.amount<=1e-12) continue;
+    retireThb += x.amount*currentPrice(x.asset);
+    if(x.asset==='BTC') retireBtcSats += x.amount*SATS;
+  }
+  const totalRetireSats = btcPrice? retireThb/btcPrice*SATS : retireBtcSats;
+  const target = Number(settings.targetSats)||0;
+  const exp = Number(settings.monthlyExpense)||0;
+  const dca = Number(settings.monthlyDca)||0;
+  const swr = Number(settings.swr)||4;
+  let html = '';
+  if(target){
+    const pct = Math.min(100, totalRetireSats/target*100);
+    html += `<div class="muted">ความคืบหน้าสู่เป้าหมาย ${fmt(target)} sats</div>
+      <div class="progress"><div class="bar" style="width:${pct}%">${fmt(pct,1)}%</div></div>
+      <div class="sub" style="margin-bottom:12px">มีแล้ว <b style="color:var(--btc-dark)">${fmt(totalRetireSats)} sats</b> · ขาดอีก ${fmt(Math.max(0,target-totalRetireSats))} sats</div>`;
+    if(dca && btcPrice && totalRetireSats<target){
+      const satsPerMonth = dca/btcPrice*SATS;
+      const months = Math.ceil((target-totalRetireSats)/satsPerMonth);
+      const eta = new Date(); eta.setMonth(eta.getMonth()+months);
+      html += `<div class="muted">DCA เดือนละ ฿${fmt(dca)} ≈ ${fmt(satsPerMonth)} sats/เดือน (ราคาคงที่)</div>
+        <div>ถึงเป้าใน ~<b>${fmt(months)} เดือน</b> (≈ ${eta.toLocaleDateString('th-TH',{year:'numeric',month:'long'})}) 🎉</div>`;
+    }
+  }
+  if(exp && btcPrice){
+    const capThb = exp*12/(swr/100);
+    const capSats = capThb/btcPrice*SATS;
+    html += `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <div class="muted">ต้องการใช้ ฿${fmt(exp)}/เดือน ที่ withdrawal rate ${swr}%/ปี</div>
+      <div>ต้องมีเงินทุน ≈ <b>฿${fmt(capThb)}</b> = <b style="color:var(--btc-dark)">${fmt(capSats)} sats</b> (ราคา BTC ปัจจุบัน)</div>
+      <div class="muted" style="margin-top:4px">พอร์ตเกษียณตอนนี้ครอบคลุม ${fmt(totalRetireSats/capSats*100,1)}% ของเป้านี้</div></div>`;
+  }
+  document.getElementById('retireResult').innerHTML = html || '<div class="empty"><span class="e">🎯</span>กรอกเป้าหมายด้านซ้ายแล้วกด "บันทึกแผน"</div>';
+}
+function saveSettings(){
+  ['targetSats','monthlyExpense','monthlyDca','swr'].forEach(id=> settings[id]=document.getElementById(id).value);
+  localStorage.setItem('btcstd_settings', JSON.stringify(settings));
+  renderRetire();
+}
+
+// ---------- portfolio chart ----------
+function setChartMode(m){
+  chartMode = m;
+  document.getElementById('tabSats').classList.toggle('active',m==='sats');
+  document.getElementById('tabValue').classList.toggle('active',m==='value');
+  document.getElementById('tabCost').classList.toggle('active',m==='cost');
+  renderChart();
+}
+function dailySeries(){
+  const sorted = [...txs].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!sorted.length) return null;
+  const dates = [...new Set(sorted.map(t=>t.date))];
+  const today = new Date().toISOString().slice(0,10);
+  if(dates[dates.length-1]!==today) dates.push(today);
+  const histMap = Object.fromEntries(priceHistory.map(x=>[x.t,x.p]));
+  const cum = {}; PORTS.forEach(p=>cum[p]={btc:0,cost:0,otherCost:0});
+  let ti = 0;
+  return dates.map(d=>{
+    while(ti<sorted.length && sorted[ti].date<=d){
+      const t = sorted[ti++];
+      const c = cum[t.port]; if(!c) continue;
+      const gross = t.amount*(t.price_thb||0);
+      const sign = isInflow(t)?1:-1;
+      if(t.asset==='BTC') c.btc += sign*t.amount;
+      else c.otherCost += sign*gross;
+      c.cost += sign*(gross+(sign>0?(t.fee_thb||0):0));
+    }
+    const px = histMap[d] || (d===today? btcPrice : null);
+    const row = {date:d};
+    PORTS.forEach(p=>{
+      row[p+'_sats'] = cum[p].btc*SATS;
+      row[p+'_cost'] = Math.max(0,cum[p].cost);
+      row[p+'_value'] = px!=null ? cum[p].btc*px + Math.max(0,cum[p].otherCost) : null;
+    });
+    return row;
+  });
+}
+function renderChart(){
+  const data = dailySeries();
+  const ctx = document.getElementById('growthChart');
+  if(chart){ chart.destroy(); chart=null; }
+  const note = document.getElementById('chartNote');
+  if(!data){ note.textContent='ยังไม่มีข้อมูลธุรกรรม'; return; }
+  const colors = {saving:'#16a34a', invest:'#2563eb', retire:'#9333ea'};
+  const suffix = chartMode==='sats' ? '_sats' : chartMode==='value' ? '_value' : '_cost';
+  note.textContent = chartMode==='sats' ? 'จำนวน Bitcoin สะสมในแต่ละพอร์ต (เฉพาะสินทรัพย์ BTC)'
+    : chartMode==='value' ? 'มูลค่ารวมเป็น THB — BTC ใช้ราคาย้อนหลังจริง สินทรัพย์อื่นใช้ราคาทุน'
+    : 'เงินลงทุนสะสม (cost basis) รวมค่าธรรมเนียม';
+  chart = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:data.map(r=>r.date),
+      datasets: PORTS.map(p=>({
+        label:p, data:data.map(r=>r[p+suffix]),
+        borderColor:colors[p], backgroundColor:colors[p]+'2b',
+        fill:true, tension:.2, pointRadius:data.length>60?0:2, spanGaps:true
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      scales:{
+        y:{stacked:true, grid:{color:'#f3e3cb'}, ticks:{color:'#a18a6d', callback:v=>fmt(v)}},
+        x:{grid:{display:false}, ticks:{color:'#a18a6d',maxTicksLimit:10}}
+      },
+      plugins:{
+        legend:{labels:{color:'#43321f'}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.y)}${chartMode==='sats'?' sats':' THB'}`}}
+      }
+    }
+  });
+}
+
+// ---------- transactions CRUD ----------
+function addTx(){
+  const t = {
+    date: document.getElementById('aDate').value,
+    port: document.getElementById('aPort').value,
+    type: document.getElementById('aType').value,
+    asset: document.getElementById('aAsset').value.trim().toUpperCase(),
+    amount: Number(document.getElementById('aAmount').value),
+    price_thb: Number(document.getElementById('aPrice').value),
+    fee_thb: Number(document.getElementById('aFee').value)||0,
+    note: document.getElementById('aNote').value.trim()
+  };
+  if(!t.date||!t.asset||!t.amount){ alert('กรอกวันที่ สินทรัพย์ และจำนวนให้ครบ'); return; }
+  txs.push(t); save(); dlgAdd.close(); renderAll();
+}
+function delTx(i){
+  if(confirm('ลบรายการนี้?')){ txs.splice(i,1); save(); renderAll(); }
+}
+
+// ---------- import / export ----------
+function exportData(){
+  const blob = new Blob([JSON.stringify({transactions:txs, prices, settings},null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `portfolio-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+function parseCSV(text){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(cur); cur=''; }
+    else if(c==='\n'||c==='\r'){ if(cur!==''||row.length){row.push(cur); rows.push(row); row=[]; cur='';} if(c==='\r'&&text[i+1]==='\n')i++; }
+    else cur+=c;
+  }
+  if(cur!==''||row.length){row.push(cur); rows.push(row);}
+  return rows;
+}
+const HEADER_MAP = {
+  'date':'date','วันที่':'date',
+  'port':'port','พอร์ต':'port',
+  'type':'type','ประเภท':'type',
+  'asset':'asset','สินทรัพย์':'asset','symbol':'asset',
+  'amount':'amount','จำนวน':'amount','qty':'amount',
+  'price_thb':'price_thb','price':'price_thb','ราคา':'price_thb',
+  'fee_thb':'fee_thb','fee':'fee_thb','ค่าธรรมเนียม':'fee_thb',
+  'note':'note','หมายเหตุ':'note'
+};
+function normalizeTx(o){
+  const t = {
+    date: String(o.date||'').slice(0,10),
+    port: String(o.port||'').trim().toLowerCase(),
+    type: String(o.type||'').trim().toLowerCase(),
+    asset: String(o.asset||'').trim().toUpperCase(),
+    amount: Number(o.amount),
+    price_thb: Number(o.price_thb)||0,
+    fee_thb: Number(o.fee_thb)||0,
+    note: String(o.note||'').trim()
+  };
+  const typeMap = {'ซื้อ':'buy','ขาย':'sell','ฝาก':'deposit','ถอน':'withdraw'};
+  if(typeMap[t.type]) t.type = typeMap[t.type];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return null;
+  if(!PORTS.includes(t.port)) return null;
+  if(!['buy','sell','deposit','withdraw'].includes(t.type)) return null;
+  if(!t.asset || !isFinite(t.amount) || t.amount<=0) return null;
+  return t;
+}
+document.getElementById('fileInput').addEventListener('change', async e=>{
+  let added=0, skipped=0;
+  for(const f of e.target.files){
+    const text = await f.text();
+    let items = [];
+    if(f.name.toLowerCase().endsWith('.json')){
+      try{
+        const j = JSON.parse(text);
+        items = Array.isArray(j)? j : (j.transactions||[]);
+        if(j.prices) Object.assign(prices, j.prices);
+        if(j.settings) Object.assign(settings, j.settings);
+      }catch(err){ alert(`อ่านไฟล์ ${f.name} ไม่ได้: JSON ไม่ถูกต้อง`); continue; }
+    }else{
+      const rows = parseCSV(text).filter(r=>r.some(c=>c.trim()!==''));
+      if(rows.length<2){ skipped++; continue; }
+      const headers = rows[0].map(h=> HEADER_MAP[h.trim().toLowerCase()] || h.trim().toLowerCase());
+      items = rows.slice(1).map(r=> Object.fromEntries(headers.map((h,i)=>[h, r[i]])));
+    }
+    for(const o of items){
+      const t = normalizeTx(o);
+      if(!t){ skipped++; continue; }
+      const dup = txs.some(x=> x.date===t.date&&x.port===t.port&&x.type===t.type&&x.asset===t.asset&&Math.abs(x.amount-t.amount)<1e-12&&x.price_thb===t.price_thb);
+      if(dup){ skipped++; continue; }
+      txs.push(t); added++;
+    }
+  }
+  save(); savePrices(); localStorage.setItem('btcstd_settings', JSON.stringify(settings));
+  e.target.value='';
+  alert(`นำเข้าแล้ว ${added} รายการ${skipped?` · ข้าม ${skipped} รายการ (ซ้ำ/รูปแบบไม่ถูกต้อง)`:''}`);
+  renderAll();
+});
+
+// ---------- misc ----------
+function toggleUnit(){
+  unit = unit==='sats' ? 'btc' : 'sats';
+  localStorage.setItem('btcstd_unit', unit);
+  document.getElementById('unitBtn').textContent = 'หน่วย: '+unit;
+  renderAll();
+}
+['fPort','fAsset','fType'].forEach(id=> document.getElementById(id).addEventListener('change', renderTxs));
+document.getElementById('aDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('unitBtn').textContent = 'หน่วย: '+unit;
+
+initConverter();
+setPage(localStorage.getItem('btcstd_page') || 'home');
+renderAll();
+fetchPrice();
+fetchHistory();
+fetchModels();
+fetchMempool();
+fetchNews();
+setInterval(fetchMempool, 60000);   // เครือข่าย: ทุก 60 วิ
+setInterval(fetchPrice, 300000);    // ราคา/อัตราแลกเปลี่ยน: ทุก 5 นาที
+</script>
+</body>
+</html>
